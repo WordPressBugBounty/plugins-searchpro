@@ -52,6 +52,31 @@ berqwp_ui_view_start('license', __('License', 'searchpro'), 'license', berqwp_is
                     : sprintf(__('%1$s of %2$s', 'searchpro'), number_format_i18n($license['sites_used']), number_format_i18n($max))); ?></span>
             </div>
         <?php } ?>
+        <?php
+        $page_cdn = License::page_cdn();
+        $page_cdn_records = \BerqWP\Integration\Service\PageCdn::restore_records();
+        if ($page_cdn !== '' && bwp_show_account()) { ?>
+            <div class="bwp-row">
+                <span class="bwp-row-title"><?php esc_html_e('Page CDN', 'searchpro'); ?>
+                    <span class="bwp-pill <?php echo $page_cdn === 'active' ? 'is-good' : ''; ?>"><?php echo esc_html(ucwords(str_replace('_', ' ', $page_cdn))); ?></span>
+                </span>
+                <?php if ($page_cdn === 'disconnecting') { ?>
+                    <span class="bwp-row-desc"><?php esc_html_e('Your site keeps loading through Page CDN, without its cache, until your DNS points back to your server. At your DNS provider, replace the CNAME records to cdn.berqwp.com with these. Page CDN finishes disconnecting within an hour after that.', 'searchpro'); ?></span>
+                    <?php if ($page_cdn_records) { ?>
+                        <dl class="bwp-facts">
+                            <?php foreach ($page_cdn_records as $record) { ?>
+                                <div><dt><?php echo esc_html(($record['type'] ?? '') . ' ' . ($record['name'] ?? '')); ?></dt><dd class="bwp-mono"><?php echo esc_html($record['value'] ?? ''); ?></dd></div>
+                            <?php } ?>
+                        </dl>
+                    <?php } ?>
+                <?php } else { ?>
+                    <span class="bwp-row-desc"><?php esc_html_e('berqwp.com\'s CDN serves your whole site. Disconnect at any time, your site keeps loading while you change your DNS back.', 'searchpro'); ?></span>
+                    <div class="bwp-panel-actions">
+                        <button type="button" class="bwp-link-button" data-action="license-page-cdn-disconnect" data-confirm="<?php esc_attr_e('Disconnect Page CDN? Your site keeps loading while you change your DNS back to your server.', 'searchpro'); ?>"><?php esc_html_e('Disconnect Page CDN', 'searchpro'); ?></button>
+                    </div>
+                <?php } ?>
+            </div>
+        <?php } ?>
         <?php do_action('berqwp_app_license'); ?>
         <div class="bwp-panel-actions">
             <?php if (bwp_show_account()) { ?>

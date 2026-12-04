@@ -130,6 +130,14 @@ class License
         return self::status() === 'active';
     }
 
+    // This site's Page CDN status on berqwp.com, empty when it was never connected
+    static function page_cdn()
+    {
+        $status = (string) (self::data()['page_cdn'] ?? '');
+
+        return $status === 'not_connected' ? '' : $status;
+    }
+
     static function can_use_fluid_images()
     {
         $data = self::data();
@@ -218,6 +226,8 @@ class License
             'email' => sanitize_email($answer['email'] ?? ''),
             'sites_used' => (int) ($answer['sites_used'] ?? 0),
             'sites_max' => (int) ($answer['sites_max'] ?? 0),
+            // Page CDN on berqwp.com for this site: active, dns_pending, disconnecting...
+            'page_cdn' => sanitize_key($answer['page_cdn'] ?? ''),
             'checked' => time(),
         ]);
     }

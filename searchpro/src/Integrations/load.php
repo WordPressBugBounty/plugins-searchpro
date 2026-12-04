@@ -68,6 +68,7 @@ require_once __DIR__ . '/theme/Preloaders.php';
 // Service
 require_once __DIR__ . '/service/Services.php';
 require_once __DIR__ . '/service/Cloudflare.php';
+require_once __DIR__ . '/service/PageCdn.php';
 require_once __DIR__ . '/service/Trustpilot.php';
 require_once __DIR__ . '/service/Formstack.php';
 require_once __DIR__ . '/service/LeadStar.php';

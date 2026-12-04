@@ -4,6 +4,13 @@ Every BerqWP release, newest first. The latest release is also on the plugin pag
 
 [New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug.
 
+= 5.0.1 =
+
+* [Bug] Inline scripts with "<script" in their own code, like the one from FAZ Cookie Manager, were cut off and part of the code showed on the page. They stay whole now.
+* [Bug] When something on a site removed the ?berqwp_queue code from BerqWP's own requests, the cache queue tried again right away for every page and could keep the server's CPU busy. It now waits 15 minutes, writes the redirect it found in the BerqWP log and doesn't mark those pages as failed.
+* [Enhancement] When Cloudflare blocks BerqWP's own requests and you can't add a rule for them, like with Cloudflare from Cloudways, BerqWP sends them straight to your server.
+* [New] Page CDN from berqwp.com: pages BerqWP rebuilds or purges are cleared on Page CDN right away, and you can disconnect Page CDN on the License page.
+
 = 5.0.0 =
 
 BerqWP 5 is the biggest update yet. It optimizes your pages on your own server, and the premium features now come in their own plugin, BerqWP Premium.

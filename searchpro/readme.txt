@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 5.0.0
+Stable tag: 5.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.1 =
+Fixes inline scripts that were cut off on some pages, and a cache queue that could keep the CPU busy when a site removed BerqWP's query string. Recommended for everyone on 5.0.0.
+
 = 5.0.0 =
 Premium features now come in a separate plugin, BerqWP Premium. If you have a BerqWP license, download BerqWP Premium from your berqwp.com account after updating to keep them. Click Flush cache once after updating.
 
@@ -291,6 +294,13 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.1 =
+
+* [Bug] Inline scripts with "<script" in their own code, like the one from FAZ Cookie Manager, were cut off and part of the code showed on the page. They stay whole now.
+* [Bug] When something on a site removed the ?berqwp_queue code from BerqWP's own requests, the cache queue tried again right away for every page and could keep the server's CPU busy. It now waits 15 minutes, writes the redirect it found in the BerqWP log and doesn't mark those pages as failed.
+* [Enhancement] When Cloudflare blocks BerqWP's own requests and you can't add a rule for them, like with Cloudflare from Cloudways, BerqWP sends them straight to your server.
+* [New] Page CDN from berqwp.com: pages BerqWP rebuilds or purges are cleared on Page CDN right away, and you can disconnect Page CDN on the License page.
 
 = 5.0.0 =
 

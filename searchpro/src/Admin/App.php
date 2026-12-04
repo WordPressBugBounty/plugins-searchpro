@@ -38,6 +38,7 @@ class App
         add_action('wp_ajax_berqwp_app_license_activate', [$this, 'ajax_license_activate']);
         add_action('wp_ajax_berqwp_app_license_deactivate', [$this, 'ajax_license_deactivate']);
         add_action('wp_ajax_berqwp_app_license_refresh', [$this, 'ajax_license_refresh']);
+        add_action('wp_ajax_berqwp_app_page_cdn_disconnect', [$this, 'ajax_page_cdn_disconnect']);
         add_action('wp_ajax_berqwp_network_mode', [$this, 'ajax_network_mode']);
         add_action('wp_ajax_berqwp_network_site', [$this, 'ajax_network_site']);
         add_action('wp_ajax_berqwp_network_flush', [$this, 'ajax_network_flush']);
@@ -207,6 +208,20 @@ class App
         }
 
         wp_send_json_success(['message' => __('License details are up to date.', 'searchpro'), 'reload' => true]);
+    }
+
+    // Disconnects Page CDN, the License page then shows the DNS records to put back
+    function ajax_page_cdn_disconnect()
+    {
+        $this->verify();
+
+        $answer = \BerqWP\Integration\Service\PageCdn::disconnect();
+
+        if (is_wp_error($answer)) {
+            wp_send_json_error(['message' => $answer->get_error_message()]);
+        }
+
+        wp_send_json_success(['message' => __('Page CDN is disconnecting. Your site keeps loading while you change your DNS.', 'searchpro'), 'reload' => true]);
     }
 
     /**

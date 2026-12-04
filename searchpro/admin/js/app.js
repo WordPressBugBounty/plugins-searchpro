@@ -686,6 +686,9 @@
         if (button.dataset.action === 'license-refresh') {
             act('berqwp_app_license_refresh', {}, button);
         }
+        if (button.dataset.action === 'license-page-cdn-disconnect' && window.confirm(button.dataset.confirm)) {
+            act('berqwp_app_page_cdn_disconnect', {}, button);
+        }
 
         // The customer goes to berqwp.com in this tab and comes back connected. A real
         // visit, so the Cloudflare browser check on berqwp.com lets them through.

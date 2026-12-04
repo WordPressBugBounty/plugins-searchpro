@@ -3,7 +3,7 @@
  * Plugin Name:       BerqWP
  * Plugin URI:        https://berqwp.com/
  * Description:       Automatically boost your WordPress website speed. Includes full-page caching, image optimization, CSS/JS delivery, and Core Web Vitals improvements.
- * Version:           5.0.0
+ * Version:           5.0.1
  * Requires at least: 5.3
  * Requires PHP:      7.4
  * Author:            BerqWP
@@ -27,7 +27,7 @@ if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
 }
 
 if (!defined('BERQWP_VERSION')) {
-	define('BERQWP_VERSION', '5.0.0');
+	define('BERQWP_VERSION', '5.0.1');
 }
 
 if (!defined('optifer_PATH')) {

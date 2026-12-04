@@ -32,6 +32,12 @@ class Runner
     const RUNNING = 'running';
     // When Cloudflare last stopped the server's own request for a page, for the admin notice
     const CLOUDFLARE_BLOCKED = 'berqwp_cloudflare_blocked';
+    // This server's IP address, after Cloudflare blocked a request. Requests then go straight
+    // to it, past Cloudflare, like a hosts file entry. "failed" when that didn't work either.
+    const DIRECT = 'berqwp_queue_direct';
+    // Until when the queue waits, after a redirect dropped the worker's token
+    const PAUSED = 'berqwp_queue_paused';
+    const PAUSE = 15 * 60;
     const MIN_FREE_MEMORY = 67108864; // 64 MB
     const MIN_EXECUTION_TIME = 60;
     const MAX_LOAD_PER_CORE = 1.5;
@@ -123,6 +129,10 @@ class Runner
      */
     static function dispatch()
     {
+        if (self::paused()) {
+            return;
+        }
+
         self::release_lost_start();
 
         $token = wp_generate_password(32, false);
@@ -164,6 +174,14 @@ class Runner
 
         // A second is enough to connect and send it. 10 ms, like WP Cron uses, can be too short
         // for HTTPS on a slow server, and the page then waited in processing until the watchdog.
+        $direct = self::direct_resolve($url);
+        $resolve = function ($handle) use ($direct) {
+            curl_setopt($handle, CURLOPT_RESOLVE, [$direct]);
+        };
+        if ($direct !== '') {
+            add_action('http_api_curl', $resolve);
+        }
+
         $sent = microtime(true);
         $response = wp_remote_get(add_query_arg(self::PARAM, $token, $url), [
             'timeout' => $wait,
@@ -172,9 +190,11 @@ class Runner
         ]);
         $answer = is_wp_error($response) ? $response->get_error_message() : 'HTTP ' . wp_remote_retrieve_response_code($response);
         $took = microtime(true) - $sent;
+        remove_action('http_api_curl', $resolve);
 
         if (!self::reached($response)) {
             self::log("could not start {$first['url']}: $answer");
+            self::direct_failed($direct);
 
             // Not the page's fault, so the attempt doesn't count
             foreach ($items as $item) {
@@ -198,21 +218,31 @@ class Runner
         if (!empty($lock) && $lock['token'] === $token) {
             $type = (string) wp_remote_retrieve_header($response, 'content-type');
 
+            $landed = self::lost_token($response, $token);
+
             foreach ($items as $item) {
                 if ($type !== '' && stripos($type, 'text/html') === false) {
                     // A file, not a page. Trying again gives the same file.
                     Queue::complete($item['id']);
                 } else {
-                    Queue::release($item['id']);
+                    // A redirect that drops the token isn't the page's fault
+                    Queue::release($item['id'], $landed === '');
                 }
             }
             self::unlock();
 
-            if ($type !== '' && stripos($type, 'text/html') === false) {
+            if ($landed !== '') {
+                // It happened before WordPress loaded, so every page goes the same way. Each try
+                // also loaded the page it landed on, and that page load started the next try, a
+                // request every second or two until the whole queue had failed.
+                update_option(self::PAUSED, time() + self::PAUSE, false);
+                self::log(sprintf('worker request for %s was redirected to %s, which drops ?%s, so the worker can\'t start. The queue pauses %d minutes. A redirect rule on the server or a plugin that removes query strings sends it', $first['url'], $landed, self::PARAM, self::PAUSE / MINUTE_IN_SECONDS), 'warning');
+            } elseif ($type !== '' && stripos($type, 'text/html') === false) {
                 self::log(sprintf('skipped %s, it answered with a file (%s), not a web page', $first['url'], $type));
             } elseif (self::blocked_by_cloudflare($response)) {
                 update_option(self::CLOUDFLARE_BLOCKED, time(), false);
                 self::log(sprintf('worker request for %s was stopped by Cloudflare (%s). Allow the user agent "BerqWP Queue" from this server in Cloudflare', $first['url'], $answer), 'warning');
+                self::try_direct();
             } else {
                 self::log(sprintf('worker request for %s answered %s in %.1f s, but the worker never started. A cache, redirect or security rule may answer it', $first['url'], $answer, $took), 'warning');
             }
@@ -297,6 +327,26 @@ class Runner
      * Cloudflare's own error page. Every answer through Cloudflare says "server: cloudflare",
      * even the site's own 403s, so that alone doesn't count.
      */
+    /**
+     * Where a worker request ended up when a redirect dropped its token, empty when it didn't.
+     */
+    static function lost_token($response, $token)
+    {
+        $http = is_array($response) ? ($response['http_response'] ?? null) : null;
+        $final = is_object($http) && method_exists($http, 'get_response_object') ? (string) $http->get_response_object()->url : '';
+
+        return $final !== '' && strpos($final, $token) === false ? $final : '';
+    }
+
+    // The queue waits while a redirect drops its token, see dispatch(). Another request (the
+    // worker) sets it, so this request's memory of it not existing is cleared first.
+    static function paused()
+    {
+        wp_cache_delete('notoptions', 'options');
+
+        return (int) get_option(self::PAUSED, 0) > time();
+    }
+
     static function blocked_by_cloudflare($response)
     {
         if (is_wp_error($response)) {
@@ -309,6 +359,52 @@ class Runner
 
         return (int) wp_remote_retrieve_response_code($response) === 403
             && strpos((string) wp_remote_retrieve_body($response), 'cf-error-details') !== false;
+    }
+
+    /**
+     * Cloudflare stopped the server's request to its own site. Where the site's owner can't
+     * add a rule for it, like Cloudflare from the host on Cloudways, the next requests go
+     * straight to this server's IP address instead. Tried once.
+     */
+    static function try_direct()
+    {
+        $ip = $_SERVER['SERVER_ADDR'] ?? '';
+
+        if (get_option(self::DIRECT, '') !== '' || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            return;
+        }
+
+        update_option(self::DIRECT, $ip, false);
+        self::log(sprintf('next requests go straight to this server (%s), past Cloudflare', $ip));
+    }
+
+    // This server didn't answer at that address, so requests go through Cloudflare again
+    static function direct_failed($direct)
+    {
+        if ($direct === '') {
+            return;
+        }
+
+        update_option(self::DIRECT, 'failed', false);
+        self::log(sprintf('this server didn\'t answer at %s, requests go through Cloudflare again', $direct), 'warning');
+    }
+
+    /**
+     * The "host:port:ip" entry for cURL that sends a request for $url to this server.
+     * Empty when requests go the usual way.
+     */
+    static function direct_resolve($url)
+    {
+        $ip = (string) get_option(self::DIRECT, '');
+        $parts = wp_parse_url($url);
+
+        if (!filter_var($ip, FILTER_VALIDATE_IP) || empty($parts['host'])) {
+            return '';
+        }
+
+        $port = $parts['port'] ?? (($parts['scheme'] ?? 'http') === 'https' ? 443 : 80);
+
+        return $parts['host'] . ':' . $port . ':' . (strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip);
     }
 
     static function reached($response)
@@ -475,6 +571,13 @@ class Runner
             // A file, not a page. Trying again gives the same file.
             Queue::complete($this->item['id']);
             self::log(sprintf('skipped %s, it answered with a file (%s), not a web page', $this->item['url'], substr(\BerqWP\Optimizer\PageOptimizer::$buffer_state, 10)));
+        } elseif (self::lost_token_to_same_page(self::location(), $this->item['url'])) {
+            // Redirected to its own address without ?berqwp_queue: something on the site removes
+            // query strings. Marking it done looped: the visit the queue's request landed on
+            // added the page again, a build a second, all day. The queue waits instead.
+            Queue::release($this->item['id'], false);
+            update_option(self::PAUSED, time() + self::PAUSE, false);
+            self::log(sprintf('%s redirected to itself without ?%s, something on the site removes query strings, so it can\'t be optimized. The queue pauses %d minutes. Allow %s in the plugin or rule that removes them', $this->item['url'], self::PARAM, self::PAUSE / MINUTE_IN_SECONDS, self::PARAM), 'warning');
         } elseif (self::nothing_to_cache($status)) {
             // Trying again gives the same answer, so the task is done, not failed
             Queue::complete($this->item['id']);
@@ -501,6 +604,40 @@ class Runner
     static function nothing_to_cache($status)
     {
         return in_array((int) $status, [301, 302, 303, 307, 308, 404, 410], true);
+    }
+
+    // The Location header this request is sending, empty without one
+    private static function location()
+    {
+        foreach (headers_list() as $header) {
+            if (stripos($header, 'Location:') === 0) {
+                return trim(substr($header, 9));
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Does a redirect go to the same page without ?berqwp_queue? $location can be relative,
+     * like "/". One that keeps the token, like http to https, is fine.
+     */
+    static function lost_token_to_same_page($location, $page_url)
+    {
+        if ($location === '' || strpos($location, self::PARAM . '=') !== false) {
+            return false;
+        }
+
+        $page = wp_parse_url($page_url);
+        $target = strpos($location, '/') === 0 && strpos($location, '//') !== 0
+            ? ($page['scheme'] ?? 'https') . '://' . ($page['host'] ?? '') . $location
+            : $location;
+        $path = function ($url) {
+            $parts = wp_parse_url($url);
+            return strtolower(($parts['host'] ?? '') . untrailingslashit($parts['path'] ?? '/'));
+        };
+
+        return $path($target) === $path($page_url);
     }
 
     // ", to <address>" for a redirect, for the log

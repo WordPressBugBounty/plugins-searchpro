@@ -387,7 +387,7 @@ abstract class AbstractDomParser implements DomParserInterface
         // Normalize self-closing <script ... /> to <script ...></script> so
         // that the regex below does not treat the self-closing form as an
         // opening tag whose "content" extends to the next </script>.
-        $html = (string) \preg_replace('/<script([^>]*)\/>/', '<script$1></script>', $html);
+        $html = (string) \preg_replace('/<script(\s[^>]*)?\/>/', '<script$1></script>', $html);
         // regEx for e.g.: [<script id="elements-image-2">...<script>]
         /** @noinspection HtmlDeprecatedTag */
         $regExSpecialScript = '/<script(?<attr>[^>]*?)>(?<content>.*)<\/script>/isU';
