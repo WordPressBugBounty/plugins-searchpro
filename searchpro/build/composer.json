@@ -1,0 +1,20 @@
+{
+    "name": "berqwp/berqwp",
+    "type": "wordpress-plugin",
+    "autoload": {
+        "psr-4": {
+            "BerqWP\\": "../src/"
+        }
+    },
+    "require": {
+        "php": ">=7.4",
+        "voku/simple_html_dom": "^5.1",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": {
+        "platform": {
+            "php": "7.4"
+        },
+        "platform-check": false
+    }
+}

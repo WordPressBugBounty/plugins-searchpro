@@ -1,93 +1,101 @@
-=== BerqWP - All-In-One Optimization for Core Web Vitals, Cache, CDN, Images, CSS & JavaScript ===
+=== BerqWP: Page Speed, Cache and Core Web Vitals Optimization ===
 Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 4.1.20
+Stable tag: 5.0.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Automatically boost your PageSpeed score to 90+ for both mobile & desktop and pass Core Web Vitals for WordPress website without any technical skills.
+Speed up WordPress and pass Core Web Vitals. Privacy first, optimized on your own server. SEO first, crawlers see every page in full.
 
 == Description ==
 
-**Eliminate the Need for Multiple Plugins and Automate Performance Optimization Effortlessly.**
+**A faster WordPress site in minutes, with nothing to configure.**
 
-[BerqWP](https://berqwp.com/?utm_source=wordpress-repo) is a 100% automatic **All-In-One speed optimization plugin** that ensures your website passes the core web vitals assessment and boosts your website speed score to 90+ for mobile and desktop devices.
+[BerqWP](https://berqwp.com/?utm_source=wordpress-repo) caches and optimizes every page of your site, right on your own server, using the techniques Google recommends on [web.dev](https://web.dev/performance). Pages load faster, Core Web Vitals improve and visitors stay longer. Install it and it gets to work.
 
-BerqWP automatically applies modern speed optimization techniques recommended by [Google (web.dev)](https://web.dev/performance), so your customers and visitors can have the best hassle-free experience.
+**Free to start, ready to grow**
 
-Since all popular page speed testing tools use similar methods, you'll get the same results across tools like [Google PageSpeed Insights](https://pagespeed.web.dev/), [GTmetrix](https://gtmetrix.com/), [Pingdom](https://tools.pingdom.com/), and others.
+- **BerqWP Basic**, this plugin, is free and unlimited. No account, no license key and no page limits.
+- **BerqWP Premium** adds the optimizations that take a site to 90+ on mobile, like Remove Unused CSS, Delay JavaScript, the BerqWP CDN and next gen images. It's a separate plugin that comes with a [paid plan](https://berqwp.com/pricing/?utm_source=wordpress-repo).
 
-## 💙 Why do people love BerqWP
+You'll see the difference wherever you test: [Google PageSpeed Insights](https://pagespeed.web.dev/), [GTmetrix](https://gtmetrix.com/), [Pingdom](https://tools.pingdom.com/) and the rest all measure pages the same way.
 
-- **Automatically applies Google ([web.dev](https://web.dev/performance)) recommended optimizations to your website.**
-- **100% automatic (no configuration needed)**
-- **100% SEO friendly, no black hat**
-- **Drastically improve Core Web Vitals metrices**
-- **90+ speed score for mobile & desktop**
-- **Comes with CDN integrated**
-- **Monitor Core Web Vitals in real-time with Web Vitals Analytics**
-- **Works with all popular WordPress themes and plugins** 
-- **Doesn’t break your website**
-- **Built for non-techies**
-- **Get instant support with BerqWP's AI assistant**
+## 🔒 Privacy first
 
-## 🎯 Real World Results
-- **88.6% of BerqWP-optimized websites have an average loading time below 3 seconds.**
-- **BerqWP-optimized websites have an average bounce rate of 4.78% on mobile and 6.18% on desktop.**
+BerqWP optimizes your pages on your own server, not in someone else's cloud.
 
-## 🔥 Features:
-- **Zero Configuration:** BerqWP comes with optimal settings that work perfectly for 99% of users. It requires no configurations.
+- **No cloud processing.** Caching and CSS and JavaScript optimization all run on your server.
+- **Image conversion is the one exception.** With Image Optimization in BerqWP Premium, BerqWP's servers fetch your public images and convert them to WebP or AVIF. The converted images are then stored and served from your own site.
+- **The BerqWP CDN is optional.** It's off by default. If you turn it on, your static files are served from BerqWP's CDN.
+- **No calls to Google Fonts and similar services.** Self-host External Assets serves those files from your own site.
+- **Your Web Vitals stay with you.** Visitor data is stored on your site, not sent to us.
+- **Nothing in the background.** BerqWP Basic only contacts the services listed under External Services below, and only when you use them.
 
-- **Automatic Cache Warmup:** Keep your cache always primed. Automatically generate new cache to ensure every user experiences fast loading times.
+## 🔎 SEO first
 
-- **Smart Cache Invalidation:** When you make a change on your website, BerqWP automatically detects the change and recreates the cache for that page.
+- **Crawler-Ready Pages.** Search engine crawlers get your cached pages with lazy loading undone, so they see every image and every section at once. On by default.
+- **The same page for everyone.** Crawlers and visitors get the same content, with no tricks and no separate versions.
+- **Better Core Web Vitals.** Google uses page experience in its rankings, and BerqWP works on all three Core Web Vitals.
+- **Changes show up right away.** When you edit a post, BerqWP refreshes it along with its category, tag and author pages, so search engines crawl the new version.
 
-- **Preload Largest Contentful Paint:** Automatically detects and preload Largest Contentful Paint (LCP) images.
+## 💙 Why site owners choose BerqWP
 
-- **Fluid Images:** Automatically delivers container-sized, retina-ready WebP images via BerqWP CDN to boost your site speed and improve user experience across all devices.
+- **Nothing to set up.** The defaults work for nearly every site, so there are no settings to learn.
+- **Built not to break your site.** Try any change in Sandbox Mode before a single visitor sees it.
+- **Works with what you already use.** Popular themes and page builders, WooCommerce, multilingual plugins, Cloudflare and MainWP.
 
-- **Instant Cache:** BerqWP instantly creates a basic optimized cache, while the fully optimized cache is generated in the background on our cloud servers.
+## 🔥 What you get for free with BerqWP Basic
 
-- **Server-side Cache:** Delivers static cache files directly from your web server without hitting PHP & database, making loading lightning fast. Automatically configures cache rules for Apache, supports Nginx cache as well.
+- **Page Cache With Automatic Preload:** Every page gets a ready made copy, built in the background before your visitors ask for it.
 
-- **Speculative API:** BerqWP makes returning visitors' experience instantly fast by using the browser's Speculative API, loading the webpage literally within milliseconds.
+- **Smart Cache Updates:** Edit a post and BerqWP refreshes it with its category, tag, author and translated pages. Unpublished or deleted pages leave the cache right away.
 
-- **Next-Gen Image Optimization:** Convert images to the efficient WebP format. WebP conversion can reduce image file sizes by up to 85%.
+- **Server-side Cache:** Cached pages are served before WordPress and the database load, or straight by Apache or Nginx, so pages start arriving within milliseconds.
 
-- **Sandbox Optimization:** Activate sandbox mode to test BerqWP optimizations without impacting actual website visitors.
+- **Cloudflare Edge Cache:** Serve your pages from Cloudflare's servers, close to every visitor. BerqWP sets up the cache rule and keeps Cloudflare up to date. [See the setup guide](https://berqwp.com/help-center/cloudflare-edge-cache/?utm_source=wordpress-repo).
 
-- **Lazy Load Images:** Lazy Loading for Images: Load images only when they're in the viewport, allowing other assets to download faster.
+- **Lazy Load Images, Videos and Embeds:** Images, YouTube videos, Google Maps and other embeds wait until a visitor scrolls to them.
 
-- **Lazy Load Embeds:** Load Google Maps, YouTube videos, and other embeds only when a user scrolls to them.
+- **Self-host External Assets:** Google Fonts and other outside files are served from your own site.
 
-- **Preload Cookie Banner:** Preload the cookie banner as early as possible during page load, even when JavaScript is delayed. Currently supports CookieYes, Real Cookie Banner, CYTRIO, and My Agile Privacy.
+- **Speculative Loading:** The page a visitor is about to open starts loading in the background, so it appears almost instantly.
 
-- **Critical CSS:** BerqWP generates critical CSS for each page individually, ensuring a faster web experience by loading inline critical CSS.
+- **Crawler-Ready Pages:** Search engine crawlers get your cached pages with lazy loading undone, so they see all of your content at once.
 
-- **CSS Optimization:** BerqWP prioritizes CSS files without modifying them, preventing the website from breaking.
+- **Dynamic Caching and URL Parameters:** Decide which URL parameters get their own cached copy and which ones are ignored.
 
-- **Fonts Optimization:** BerqWP prioritizes your website's fonts, freeing up bandwidth to download other important assets on a slow network connection.
+- **Sandbox Mode:** Test BerqWP's optimizations while logged in, without changing anything for your visitors.
 
-- **BerqWP CDN**: Deliver static files such as images, CSS, JavaScript, and web fonts at lightning speed from our 300 global points of presence (PoPs) for all websites.
+- **Database Optimization:** Clear out revisions, drafts, trash and expired data on a schedule.
 
-- **JavaScript Optimization**: BerqWP offers specialized JavaScript optimization features, including JS delay and JS defer. It provides three distinct JavaScript optimization modes to address Core Web Vitals issues, such as render blocking. BerqWP ensures that your website not only passes Core Web Vitals but also achieves a speed score of 90+ for both mobile and desktop.
+- **Debloat:** Switch off WordPress features most sites don't need, like the Heartbeat API, emojis, embeds, XML-RPC and self pingbacks.
 
-- **Web Vitals Analytics:** With BerqWP, you gain access to our Web Vitals Analytics on the BerqWP website. It enables you to track and monitor core web vitals and the website performance experienced by actual visitors.
+- **Made for agencies:** Multisite networks, WP-CLI commands, MainWP support and white label.
 
-- **Supports Cloudflare Edge Cache:** BerqWP automatically configures the correct cache rules for your website, delivering page cache through Cloudflare's global network, significantly reducing server response time. Simply connect your Cloudflare account in the plugin settings to get started.
+## 🚀 What BerqWP Premium adds
 
-- **Page Cache Rules:** Define rules to automatically flush a page’s cache when a specific post type is updated.
+- **Four Optimization Modes:** Choose how far each site goes, from safe and steady to the fastest possible.
 
-- **Database Optimization:** Clean up post revisions, auto-drafts, trashed posts/comments, expired transients, and orphaned metadata, plus optimize your database tables. Schedule automatic cleanup daily, weekly, or monthly.
+- **Remove Unused CSS:** Each page carries only the CSS it actually uses, so it can appear without waiting for full stylesheets.
 
-- **Debloat:** Disable or limit unwanted WordPress functionality that slows your site down, including the Heartbeat API, emojis, embeds, XML-RPC, REST API discovery links, and self pingbacks.
+- **Delay JavaScript:** Scripts wait for the visitor's first interaction, which removes most of the work that blocks a page. That first tap or click still counts, it runs as soon as the scripts are ready.
 
-- **Much more!**
+- **Delay Third-Party Scripts:** Analytics, chat widgets and ad pixels load after the first interaction, not before your content.
 
-**[Get a free license key](https://berqwp.com/?utm_source=wordpress-repo) with a BerqWP free account and access all BerqWP Premium features for up to 10 pages.**
+- **Above the Fold Optimization:** BerqWP learns what each page shows first on mobile and desktop, then preloads exactly that image and those fonts.
+
+- **Image Optimization:** Fluid images sized for every screen, or next gen WebP and AVIF images that are far smaller than JPEG and PNG.
+
+- **BerqWP CDN:** Images, CSS, JavaScript and fonts load from Cloudflare's global network, close to every visitor.
+
+- **Preload Cookie Banner:** Your cookie banner shows right away, even with JavaScript delayed. Works with CookieYes, Complianz, Real Cookie Banner, CYTRIO, My Agile Privacy and GetTerms.
+
+- **Lazy Render Below the Fold:** Sections further down the page are drawn only when a visitor gets close to them.
+
+- **Web Vitals:** See the Core Web Vitals your real visitors experience, stored on your own site.
 
 ## 👩‍💻 Real User Success Stories
 * **★★★★★ [BerqWP beat NitroPack, LiteSpeed Cache, WP Rocket, Perfmatters, FlyingPress….](https://wordpress.org/support/topic/berqwp-beat-nitropack-litespeed-cache-wp-rocket-perfmatters-flyingpress/)**
@@ -108,178 +116,233 @@ _"The BerqWP plugin is incredibly easy to use, even for those who are not optimi
 **[See all reviews](https://wordpress.org/support/plugin/searchpro/reviews/)**
 
 ## How Does BerqWP Work?
-Unlike traditional speed optimization plugins, BerqWP optimizes your website using our proprietary optimization software called the **Photon Engine**. Instead of handling resource-intensive tasks on your web server, which can slow it down, BerqWP processes optimizations externally. This is crucial because heavy tasks like **critical CSS generation, WebP/AVIF conversion, and JavaScript optimization** can overwhelm ordinary servers when performed at scale.
 
-Here’s how it works:
+* When a page is visited for the first time or changes, BerqWP adds it to a queue.
+* The queue builds an optimized copy of each page, one at a time, in the background.
+* That copy is stored as cache and served to every visitor.
+* When something changes, BerqWP refreshes the pages it affects, including the copies Cloudflare or your host keeps.
 
-* When a webpage is added to the **Photon Engine** queue, BerqWP fetches the page’s HTML.
-* Various optimizations are applied, including HTML minification, image conversion, lazy loading, and JavaScript execution control.
-* Once optimized, the Photon Engine stores the **fully optimized HTML** in your website as a form of cache.
-* To handle traffic before optimization is complete, BerqWP creates an **instant cache**, a placeholder cache with minimal optimizations, ensuring fast page loads even before full optimization.
+## ✅ Built for Core Web Vitals
 
-## 💭 Why Cloud Optimization
-On high traffic websites, cache becomes stale fast. Every new post, comment or content edit triggers a cache rebuild which puts heavy load on your server and can slow your site down or take it offline entirely. With Cloud Optimization, all processing happens on BerqWP's servers so your server stays free to do what it does best: serve your visitors.
+Google's Core Web Vitals measure how fast your pages appear, respond and settle. BerqWP works on all three.
 
-## ✅ Advanced Cache for Faster Server Response Time
-BerqWP utilizes the WordPress **advanced-cache.php** file to deliver cached pages as fast as possible. By bypassing unnecessary database queries and reducing the number of files loaded on each request, BerqWP significantly improves **server response time (TTFB – Time to First Byte)**, ensuring that your pages load within milliseconds.
+**Largest Contentful Paint (LCP), how fast the main content appears**
 
-## ✅ Core Web Vitals Optimizations
-BerqWP is designed to help websites achieve high scores on **Google’s Core Web Vitals**, improving user experience and SEO rankings.
+* **Page cache:** Pages arrive ready made, so the browser starts sooner.
+* **LCP preload (Premium):** The main image on each page is fetched first.
+* **Next gen images (Premium):** WebP and AVIF images are much smaller than JPEG and PNG.
+* **Lazy loading:** Images further down the page wait until they're needed.
 
-**Largest Contentful Paint (LCP) Optimization** 
+**Interaction to Next Paint (INP), how fast the page responds**
 
-* **Image Preloading:** BerqWP detects the LCP element (usually an image or banner) and preloads it to ensure it loads as quickly as possible.
-* **WebP Conversion:** All images are converted into **WebP format**, reducing file size by **70% – 85%** while maintaining quality.
-* **Efficient Lazy Loading:** Images and background images only load when users scroll, reducing initial load time.
+* **Deferred JavaScript:** BerqWP Basic loads scripts without holding up the page.
+* **Delay JavaScript (Premium):** Scripts wait for the first interaction, so the page is ready to respond right away.
 
-**Interaction to Next Paint (INP) & JavaScript Optimization**
+**Cumulative Layout Shift (CLS), how still the page stays**
 
-* **JavaScript Delay:** BerqWP delays JavaScript execution until user interaction (mouse move, click, scroll, or tap), improving initial page load speed.
-* **Multiple Execution Modes:** Choose between different JavaScript execution modes tailored to your website’s needs.
+* **Image dimensions:** Images get a width and height, so the page doesn't jump while they load.
+* **Font display (Premium):** Text shows right away in a fallback font while your web fonts load.
 
-**Cumulative Layout Shift (CLS) Fixes**
+## ✅ Four Optimization Modes
 
-* **Image Dimension Attributes:** BerqWP ensures all images have width and height attributes, preventing unexpected layout shifts.
-* **Font Optimization:** Fonts are loaded efficiently with font-display: swap to eliminate render-blocking issues.
+BerqWP offers four [optimization modes](https://berqwp.com/help-center/berqwp-optimization-modes/). BerqWP Basic runs Smart, BerqWP Premium lets you choose:
 
-## ✅ Critical CSS for Instant Rendering
-Loading external stylesheets can delay rendering, so BerqWP generates **Critical CSS** for each page separately.
+* **Standard**: the essentials, like page cache, image optimization and URL prefetch.
+* **Smart**: a very stable mode for most sites, with deferred JavaScript.
+* **Blaze**: design first, with prioritized CSS and delayed third-party scripts.
+* **Turbo**: the fastest, with as few requests as possible on the first load.
 
-* The Critical CSS contains only the styles needed for the visible portion of the page.
-* The remaining CSS loads **asynchronously**, ensuring fast page rendering without affecting layout or design.
+Start with **Turbo** for the best results. If a page needs it, step down to Blaze or Smart.
 
+## ⚙️ Get Started in 3 Steps
 
-## ✅ BerqWP CDN – Global Performance Boost
-BerqWP integrates with **Cloudflare CDN** to ensure static assets (images, CSS, JavaScript, web fonts) load from the nearest server to the visitor’s location. This results in:
+1. Deactivate any other speed optimization plugin, then install and activate BerqWP.
+2. The welcome screen tests your homepage and shows how much faster BerqWP makes it. Caching starts right away.
+3. Want more speed? Connect your berqwp.com account on the License page, install BerqWP Premium and pick the **Turbo** mode.
 
-* **Reduced latency** and improved website performance globally.
-* Faster **Time to First Byte (TTFB)** for all users.
+## 📌 Support
 
-## ✅ Font Optimization for CLS Stability
-* BerqWP **extracts and preloads** fonts used in above-the-fold content, ensuring faster font rendering.
-* Uses font-display: swap to **prevent text from disappearing while fonts load**, improving user experience.
+If something doesn't look right, turn on **Sandbox Mode** and open a support ticket. **BerqWP Premium** users also get our dedicated support center.
 
-## ✅ Optimization Modes for Flexibility
-BerqWP offers four [optimization modes](https://berqwp.com/help-center/berqwp-optimization-modes/):
-
-* **Standard** – Core optimizations including image optimization, page cache, and URL prefetch. Maximum compatibility.
-* **Smart** – Asynchronous JavaScript and CSS loading. Highly stable, great for complex sites.
-* **Blaze** – Asynchronous CSS with delayed JavaScript. Design-first optimization for high performance with visual stability.
-* **Turbo** – Delayed CSS and JavaScript for minimal initial requests and best possible performance.
-
-For best results, we recommend starting with **Turbo mode**, but stepping down to Blaze or Smart can help if compatibility issues arise.
-
-
-## ⚙️ How to set up BerqWP in 4 simple steps?
-1. Ensure that you have deactivated any speed optimization plugins on your website. Then, install and activate the BerqWP plugin.
-2. Whitelist our server IP **157.250.205.194**
-3. Activate your license key ([get a free license key](https://berqwp.com/?utm_source=wordpress-repo)) and set Optimization Mode to **Turbo** for best performance and save changes.
-4. Relax and take it easy. BerqWP will handle the rest for you.
-
-## 📌 Plugin Support:
-We value both BerqWP Free and Premium users. If you encounter any issues, please enable **"Sandbox Mode"** and submit a support ticket. For **BerqWP Premium** users, we have a dedicated support center on our website.
-
-**Get BerqWP today!**
+**Get BerqWP and give your visitors a faster site today.**
 
 == Installation ==
 
-1. Upload the plugin files to the `/wp-content/plugins/searchpro` directory, or install the plugin through the WordPress plugins screen directly.
-2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Use the BerqWP settings page to configure the plugin.
+1. In WordPress, go to **Plugins › Add New**, search for BerqWP and click **Install Now**. Or upload the plugin files to `/wp-content/plugins/searchpro`.
+2. Activate the plugin on the **Plugins** screen.
+3. Follow the welcome screen. BerqWP starts caching as soon as it's active.
 
 == Frequently Asked Questions ==
 
 = Why is the plugin slug searchpro when your product is called BerqWP? =
-Early in development we registered our plugin under the searchpro namespace on WordPress.org. Unfortunately, WordPress.org doesn’t allow slugs to be renamed once created. Rest assured, this is only a directory name—every feature, every update, and every bit of our branding is still BerqWP. You won’t see “Search Pro” anywhere in the UI, URLs, or your dashboards after installation.
+Early in development we registered our plugin under the searchpro namespace on WordPress.org. Unfortunately, WordPress.org doesn’t allow slugs to be renamed once created. Rest assured, this is only a directory name. Every feature, every update, and every bit of our branding is still BerqWP. You won’t see “Search Pro” anywhere in the UI, URLs, or your dashboards after installation.
 
 = How does BerqWP work? =
-BerqWP sends your website’s pages to our Photon Engine, where we optimize them and store optimized copies on your website as cache. This means BerqWP doesn’t use your server’s resources for optimization.
+BerqWP optimizes your pages on your own server and stores the results as cache. A queue builds them one page at a time in the background, so your site stays responsive while it works.
+
+= Will BerqWP slow down my server? =
+No. Pages are optimized one at a time in the background, and once cached, they're served without loading the database.
 
 = What are the requirements to run BerqWP? =
-All you need is a WordPress website running on PHP 7.4 or above.
+A WordPress site running PHP 7.4 or newer.
 
 = What will I get in the free version? =
-You'll get access to all BerqWP Premium features for up to 10 pages.
+BerqWP Basic is free and unlimited, with no account needed. It includes the page cache with automatic preload, server-side cache, Cloudflare Edge Cache, lazy loading, self-hosted external assets, database optimization and more. BerqWP Premium, a separate plugin with a paid plan, adds Remove Unused CSS, Delay JavaScript, the BerqWP CDN, image optimization and the other Premium features.
+
+= Can I test BerqWP without affecting my visitors? =
+Yes. Turn on Sandbox Mode and your visitors keep getting your site as it is. While logged in as an admin, add ?berqwp to any address to see the optimized version.
 
 = Which web servers are supported? =
-You can use BerqWP on a WordPress website running on Apache, Nginx, and LiteSpeed web servers.
+Apache, Nginx and LiteSpeed.
 
 = Do I get BerqWP CDN on all plans? =
-Yes, you can access BerqWP CDN with all of our plans. You can enable or disable the BerqWP CDN from the plugin settings page.
+The BerqWP CDN comes with every BerqWP Premium plan. Turn it on or off on the CDN page of the plugin settings.
 
 = Does BerqWP CDN support background images? =
-Absolutely, BerqWP CDN supports background images and lazy loading as well.
+Yes, including lazy loaded background images.
 
 = Can I use any external CDN if I want to? =
-Yes, you can switch to any CDN you want. CDN plugins are also supported by BerqWP.
+Yes. You can use any CDN you like, and CDN plugins work with BerqWP too.
 
 = Does BerqWP work with Cloudflare? =
-Absolutely, BerqWP seamlessly works with Cloudflare.
+Yes. Connect Cloudflare on the Integration page with an API token and BerqWP serves your cached pages from Cloudflare's edge, sets up the cache rule and clears pages from Cloudflare when they change. It works on every Cloudflare plan, including Free. [See the setup guide](https://berqwp.com/help-center/cloudflare-edge-cache/?utm_source=wordpress-repo).
 
 = Will my plan be renewed automatically? =
-Yes, your plan will be renewed automatically.
+Yes, BerqWP Premium plans renew automatically.
 
 = Can I use the Speculative Loading plugin with BerqWP? =
-BerqWP already includes URL prefetching feature provided by WordPress’s Speculative Loading plugin, so there's no need to use Speculative Loading with BerqWP.
+There's no need. BerqWP already includes the URL prefetching that the Speculative Loading plugin adds.
 
 = Which hosting providers are supported? =
-You can use BerqWP with any hosting provider. If your hosting provider has a built-in speed optimizer, make sure to disable it.
+Any host. If your host has its own built-in speed optimizer, turn it off so the two don't overlap.
 
 = Are multilingual and e-commerce websites supported? =
-Yes, you can use BerqWP for e-commerce and multilingual websites.
+Yes. BerqWP works with WooCommerce and with multilingual plugins like WPML, Polylang and TranslatePress.
 
 = What if I need support? =
-No worries, we have a dedicated support team ready to help you with any assistance you may need with BerqWP.
+Our support team is ready to help with anything BerqWP related.
 
-= I’m a free account user and need your help. =
-Please create a support ticket via https://wordpress.org/support/plugin/searchpro/ so we can assist you.
+= I use BerqWP Basic and need help. =
+Please open a support ticket at https://wordpress.org/support/plugin/searchpro/ and we'll help you there.
 
 = Where do I report security bugs found in this plugin? =
 Please report security bugs found in the source code of the BerqWP plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/1f596c21-7f77-46cf-a109-eaf488b31eca). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == External Services ==
 
-This plugin connects to BerqWP's cloud servers to provide optimization services. These connections only occur when Cloud Optimization mode is enabled with a valid license key.
-
-= BerqWP Cloud (boost.berqwp.com) =
-Used for: Cloud-based page rendering and optimization, delivery of optimized HTML cache, CDN, critical CSS generation, and WebP image conversion.
-Data sent: Your site URL, page URLs, and a license key hash for authentication.
+BerqWP optimizes your pages on your own server. BerqWP Basic only connects to the services below, and only in the cases described.
 
 = BerqWP API (berqwp.com) =
-Used for: License key verification and addon synchronization.
-Data sent: Your license key and site URL, only when activating or refreshing a license.
+Used for: Checking a BerqWP Premium license, once a day and when you activate or deactivate it, and connecting your berqwp.com account from the License page or the welcome screen.
+Data sent: Your license key and your site's address. Only when you add a license or connect your account.
 
-- [Terms and Conditions](https://berqwp.com/terms-conditions/)
-- [Privacy Policy](https://berqwp.com/privacy-policy/)
+= Google PageSpeed Insights (googleapis.com) =
+Used for: The speed test on the welcome screen, which shows your homepage's mobile score without optimization and with BerqWP.
+Data sent: Your homepage's address, from your browser, only while the welcome screen runs the test.
+[Google Terms of Service](https://policies.google.com/terms), [Google Privacy Policy](https://policies.google.com/privacy)
 
-== Compatible Themes & Plugins ==
+= Cloudflare API (api.cloudflare.com) =
+Used for: The Cloudflare Edge Cache integration. BerqWP reads your zones, keeps its cache rule in your zone and clears changed pages from Cloudflare's cache.
+Data sent: Your API token, your zone ID and the addresses of the pages being cleared. Only after you connect Cloudflare on the Integration page.
+[Cloudflare Terms](https://www.cloudflare.com/website-terms/), [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/)
 
-**Themes:** Astra, GeneratePress, Divi, OceanWP, Kadence, Neve, Blocksy, Hello Elementor
+= Self-hosted assets =
+With Self-Host External Assets on, BerqWP downloads the fonts, scripts and stylesheets your pages already load from other sites (like Google Fonts) and serves them from your site. It requests those files from the same servers your visitors' browsers would.
 
-**Plugins:** Yoast SEO, Rank Math, All in One SEO, WooCommerce, Elementor, Divi Builder, Polylang, WPML, TranslatePress, Cloudflare, Complianz, CookieYes
+BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (static.berqwp.com) and image conversion (images.berqwp.com). They're off until you turn them on. Their data use is described in BerqWP Premium.
+
+- [BerqWP Terms and Conditions](https://berqwp.com/terms-conditions/)
+- [BerqWP Privacy Policy](https://berqwp.com/privacy-policy/)
+
+== Upgrade Notice ==
+
+= 5.0.0 =
+Premium features now come in a separate plugin, BerqWP Premium. If you have a BerqWP license, download BerqWP Premium from your berqwp.com account after updating to keep them. Click Flush cache once after updating.
+
+== Compatibility ==
+
+BerqWP works with all WordPress themes, plugins and hosting providers. The one exception is other speed and caching plugins, since they do the same job, so deactivate them before you start. If your host has its own built-in speed optimizer, turn it off too.
+
+Tested and supported, among many others:
+
+**Themes:** Astra, GeneratePress, Divi, OceanWP, Kadence, Neve, Blocksy, Hello Elementor, Delta
+
+**Plugins:** Yoast SEO, Rank Math, All in One SEO, WooCommerce, Elementor, Divi Builder, Polylang, WPML, TranslatePress, Cloudflare, Complianz, CookieYes, MainWP
 
 == Other Products ==
 
 Also check out our other WordPress products.
 
-- [WP Replai](https://wpreplai.com/) – The skills-powered AI customer support agent that lives inside your site, answering questions, walking visitors through fixes, qualifying leads, and only escalating to your team when it truly should.
-- [ElizaWP](https://elizawp.com/) – SEO MCP for AI agents that researches, writes and publishes for WordPress.
-- [Berq Markdown](https://wordpress.org/plugins/berq-markdown/) – Automatically generate markdown version of web pages for AI agents.
-- [Berq Used CSS](https://wordpress.org/plugins/berq-used-css/) – Remove unused CSS automatically.
-- [CanvoWP](https://canvowp.com/) – Completely free Agent-first website builder plugin. No blocks, no bloat.
-- [Camouflage Security](https://wordpress.org/plugins/camouflage/) – Static WordPress Firewall and PHP Isolation.
-- [Barlapse](https://wordpress.org/plugins/barlapse/) – Fix admin bar overflow issue in WordPress admin panel.
+- [WP Replai](https://wpreplai.com/): The skills-powered AI customer support agent that lives inside your site, answering questions, walking visitors through fixes, qualifying leads, and only escalating to your team when it truly should.
+- [ElizaWP](https://elizawp.com/): SEO MCP for AI agents that researches, writes and publishes for WordPress.
+- [Berq Markdown](https://wordpress.org/plugins/berq-markdown/): Automatically generate markdown version of web pages for AI agents.
+- [Berq Used CSS](https://wordpress.org/plugins/berq-used-css/): Remove unused CSS automatically.
+- [CanvoWP](https://canvowp.com/): Completely free Agent-first website builder plugin. No blocks, no bloat.
+- [Camouflage Security](https://wordpress.org/plugins/camouflage/): Static WordPress Firewall and PHP Isolation.
+- [Barlapse](https://wordpress.org/plugins/barlapse/): Fix admin bar overflow issue in WordPress admin panel.
+- [Seenli Blocks](https://wordpress.org/plugins/seenli-blocks/): Conditional display blocks for logged in users & user roles.
+- [Footloom Analytics](https://wordpress.org/plugins/footloom/): Self-Hosted Google Analytics Alternative
 
 == Screenshots ==
-1. Hero image
-2. Dashboard
-3. Cache Management
-4. CSS & JavaScript
-5. Media Optimization
-6. CDN
-7. Integration
+
+1. Lightning fast cache for instant page loading. Cache lifespan, Crawler-Ready Pages and Dynamic Caching on the Cache page.
+2. Serve crisp, sharp, next gen images. Fluid images, next gen formats and the max image width on the Media page.
+3. Make your webpages lightweight. Remove Unused CSS and how your CSS and JavaScript load.
+4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.0 =
+
+BerqWP 5 is the biggest update yet. It optimizes your pages on your own server, and the premium features now come in their own plugin, BerqWP Premium.
+
+If you have a BerqWP license, download BerqWP Premium from your berqwp.com account after updating to keep your premium features. BerqWP shows a reminder with the download link until it's installed.
+
+* [New] BerqWP optimizes your pages on your own server. There is no cloud queue anymore, and nothing about your site leaves it unless you use a BerqWP Premium service like the CDN or image optimization.
+* [New] BerqWP Premium, a separate plugin for paid licenses. It has Remove Unused CSS, Delay JavaScript, Delay Third-Party Scripts, Preload Cookie Banner, above the fold optimization, Image Optimization, the BerqWP CDN, Web Vitals and Lazy Render.
+* [New] New settings with live cache and queue progress, and a list of the last 200 pages BerqWP processed.
+* [New] A welcome screen for new sites. It tests your homepage on mobile PageSpeed without optimization, with BerqWP Basic and with BerqWP Premium, side by side.
+* [New] Connect your berqwp.com account from the License page or the welcome screen, with no license key to copy.
+* [New] A Refresh button on the License page, and the time of the last license check.
+* [New] Sites that upgrade to Premium start in the Turbo mode. You can pick another mode at any time.
+* [New] Sandbox preview while logged in. With sandbox on, admins add ?berqwp to any address to see the optimized page, and the dashboard links to your optimized homepage.
+* [New] WP-CLI commands for the cache, the queue, the license, Cloudflare and the optimization mode. Run wp help berqwp to see them all.
+* [New] MainWP support. Install BerqWP on your MainWP Dashboard and it shows up under Extensions, where you see and run BerqWP on every site. With auto purge on in MainWP Cache Control, updates also flush the BerqWP cache.
+* [New] Crawler-Ready Pages. Search engine crawlers get your cached pages with lazy loading undone, so they see everything at once. On by default.
+* [New] Dynamic Caching. Pick URL parameters that get their own cached copy.
+* [New] Web Vitals in BerqWP Premium, measured from your real visitors and stored on your own site.
+* [New] Lazy Render Below the Fold in BerqWP Premium, off by default.
+* [New] Multisite networks can share one set of settings across every site, or let each site manage its own, with a switch to turn BerqWP on or off per site.
+* [New] Delta theme support. When a Delta design changes, BerqWP clears the pages it affects, or every page when the change is site wide.
+* [New] BerqWP tells you when Cloudflare's bot protection blocks it from caching your pages, and how to let it through.
+* [Enhancement] White label now covers every screen, notice and message. New: a custom menu icon and a filter for every white label setting.
+* [Enhancement] Cloudflare connects with an API token. Connections made with 4.x keep working, nothing to reconnect.
+* [Enhancement] The Cloudflare cache rule now only caches the pages BerqWP serves from its cache, and BerqWP keeps the rule up to date on its own. It only applies to pages, so your own Cloudflare rules for images and other files keep working.
+* [Enhancement] Browsers keep a cached page for 10 minutes, even when Cloudflare's own setting is longer, so visitors see your changes sooner.
+* [Enhancement] Each cached page carries its own Cloudflare cache tag. Clearing a page now reaches every copy Cloudflare keeps of it, also on zones that keep separate copies for phones and computers.
+* [Enhancement] Saving a post no longer waits for Cloudflare. BerqWP clears the changed pages from Cloudflare together, right after the save.
+* [Enhancement] When Cloudflare refuses to clear a page, the BerqWP log says why.
+* [Enhancement] When Elementor rebuilds its CSS, BerqWP rebuilds its cache too, so pages never show unstyled.
+* [Enhancement] Flushing the cache also clears failed pages from the queue.
+* [Enhancement] A page that is unpublished, made private, trashed or deleted is removed from the cache right away.
+* [Enhancement] With Delay JavaScript, the first tap or click is sent again once the scripts have loaded, so menus open on the first tap.
+* [Enhancement] The hidden frame BerqWP Premium uses to measure your pages no longer runs analytics or ad scripts, so it never counts as a page view.
+* [Enhancement] BerqWP notices now show on its own settings page too.
+* [Enhancement] The Cache API actions berqwp_flush_all_cache and berqwp_flush_page_cache clear the cache when your own code fires them. berqwp_stored_page_cache also says whether an older copy was replaced.
+* [Enhancement] Image Optimization is now one choice: Fluid images, Next-gen format or off. Converted images keep their own file names.
+* [Enhancement] Remove Unused CSS replaces Critical CSS. Sites that had Critical CSS on get Remove Unused CSS on.
+* [Enhancement] Cached pages are always stored and sent compressed.
+* [Enhancement] Settings, logs and the license secret can no longer be opened from a browser.
+* [Enhancement] BerqWP Premium waits and asks you to update BerqWP when it finds an older version, instead of breaking the site.
+* [Enhancement] Works on PHP 7.4 and newer.
+* [Change] With an expired license, the premium features keep working with the installed version. Updates, image optimization and the BerqWP CDN pause until you renew.
+* [Change] BerqWP Basic always runs the Smart mode. Picking a mode needs BerqWP Premium.
+* [Change] The JavaScript Execution Mode and Page Compression settings are gone. BerqWP always uses the best setting for both.
+* [Change] The BerqWP CDN is off by default on new sites.
+* [Change] ?disable_berqwp now also stops BerqWP Premium and the cache drop-in, to get back into a site after an error.
+* [Change] Cache drop-ins from 4.x keep working while BerqWP replaces them.
+* [Bug] Updating from BerqWP 4 no longer ends on a critical error screen.
+* [Bug] The review request's buttons keep you on the page you were on.
 
 = 4.1.20 - 06 Oct, 2026 =
 * [Bug] Fixed permission denied warning for .htaccess, appeared on hosts that don't support .htaccess files.
@@ -289,9 +352,9 @@ Also check out our other WordPress products.
 
 = 4.1.18 - 19 Sep, 2026 =
 * [New] Cache is now automatically warmed up after a plugin, theme, or core update completes.
-* [Enhancement] Added GoDaddy Managed WordPress hosting cache compatibility — flushes GoDaddy's cache automatically when BerqWP flushes or stores cache.
+* [Enhancement] Added GoDaddy Managed WordPress hosting cache compatibility. BerqWP flushes GoDaddy's cache automatically when BerqWP flushes or stores cache.
 * [Enhancement] Hardened the cache directory by removing any PHP files from it on every full cache flush.
-* [Bug] Fixed cache being served for non-canonical URLs (wrong trailing slash), bypassing WordPress's redirect to the canonical URL — resolved for both trailing-slash and non-trailing-slash permalink structures.
+* [Bug] Fixed cache being served for non-canonical URLs (wrong trailing slash), bypassing WordPress's redirect to the canonical URL. Resolved for both trailing-slash and non-trailing-slash permalink structures.
 * [Bug] Prevented .htaccess cache rules from being written on servers without mod_rewrite enabled.
 
 = 4.1.17 - 16 Sep, 2026 =
@@ -615,7 +678,7 @@ Also check out our other WordPress products.
 * [New Feature] Added Cloudflare Edge Cache support.
 * [New Feature] Added preload video poster for YouTube embeds.
 * [Enhancement] Auto purge homepage cache when a new post is published.
-* [Enhancement] Added support for the Filter Everything plugin; disabled cache for all filter URLs.
+* [Enhancement] Added support for the Filter Everything plugin, and disabled cache for all filter URLs.
 * [Enhancement] Improved compatibility with reverse proxy cache.
 * [Enhancement] Removed "Defer JavaScript" from the JavaScript execution mode setting.
 * [Bug] Fixed issue with translated page URLs.
@@ -824,109 +887,4 @@ Also check out our other WordPress products.
 * Enhanced cache delivery speed for improved performance.
 * Added browser cache for optimized user experience.
 
-= 1.5.8 =
-* Now you can activate the BerqWP license key on your multisite network by adding `define("BERQWP_LICENSE_KEY", "Enter your license key here");` in your wp-config.php file of the parent website. The license key will be activated on all sites in the network.
-* Fixed duplicates for the Page Exclusion list.
-* Automatically disable advanced-cache.php left by other speed optimization plugins.
-* Made improvements for Oxygen builder.
-
-= 1.5.7 =
-* Added compatibility for subdirectory WordPress installations.
-* Enabled JavaScript optimization exclusively for home pages in the free version.
-
-= 1.5.6 =
-* Made improvements in caching initialization so that BerqWP can now function even without WP cron.
-* Added some more speed optimization plugins to BerqWP's plugin conflict list.
-
-= 1.5.5 =
-* Fixed compatibility issues with the Avada theme.
-* Now, BerqWP can detect and optimize image URLs added as the attribute value of div, span, and section tags.
-
-= 1.5.4 =
-* Added some more speed optimization plugins to BerqWP's plugin conflict list.
-* BerqWP can now lazy load image srcset as well.
-* Improved CSS optimization method for more sustainable results.
-
-= 1.5.3 =
-* Changed the hook for delivering cache from the `template_redirect` hook to the `wp` hook.
-* Added some more speed optimization plugins to BerqWP's plugin conflict list.
-
-= 1.5.2 =
-* BerqWP plugin is now translation ready.
-
-= 1.5.1 =
-* Removed unused code and files.
-
-= 1.4.36 =
-* Fixed Issue with WebP Image srcset: The WebP srcset was previously blocked by license key verification. Now, you get WebP URLs for image srcset even without activating the license key.
-
-= 1.4.3 =
-* Improvement In Cache Invalidation: BerqWP can now detect dynamic parts of HTML that change on every refresh and can ignore them, enhancing the cache invalidation process.
-* Improvement In Image Lazy Loading: BerqWP no longer uses an old-school loader GIF as an image placeholder. Now, BerqWP generates a low-quality blurred image that serves as a placeholder, providing a better user experience.
-* Improvement In CLS: BerqWP can now add width and height attributes for images that don’t have them, contributing to improved Cumulative Layout Shift (CLS).
-* Added WooCommerce Cart and Checkout Page URLs to the Cache Excluded List: WooCommerce cart and checkout page URLs have been added to the cache excluded list, ensuring a smooth shopping experience.
-* Added Trailing Slashes for Cache Excluded URLs: Trailing slashes have been added for cache excluded URLs, aligning with URL formatting best practices.
-* Moved BerqWP Review Notification to BerqWP Admin Page Only: The BerqWP review notification has been relocated to the BerqWP admin page exclusively, reducing user interruptions.
-
-= 1.4.2 =
-* Added page exclusions for caching.
-* Added option to ignore URL parameters for caching.
-* Removed caching for logged-in users.
-* Removed caching lifespan.
-* Resolved the issue with the Gutenberg image block "Click to expand" feature.
-
-= 1.4.1 =
-* Combined BerqWP Lite & Premium.
-* Integrated the Photon Engine for cloud based optimization.
-* BerqWP has become a 100% automatic speed optimization tool.
-* Automatically converts images into WebP.
-* Fixed bugs.
-
-= 1.3.58 =
-* Fixed some bugs.
-
-= 1.3.57 =
-* Fixed some bugs.
-* Prevented 404 pages from being cached.
-
-= 1.3.56 =
-* Added support for Jetpack plugin.
-
-= 1.3.55 =
-* Added WebP support for hosts or servers that previously lacked compatibility.
-
-= 1.3.54 =
-* Fixed bugs.
-
-= 1.3.53 =
-* Added interactions-based styles loading.
-
-= 1.3.52 =
-* Added automatic cleaning for BerqWP scheduled tasks.
-
-= 1.3.51 =
-* Enhanced JavaScript-based lazy loading for images.
-* Added placeholder image for lazy loading.
-
-= 1.3.5 =
-* Added JavaScript-based lazy loading for images.
-* Fixed bugs.
-
-= 1.3.4 =
-* Enhanced the LCP mechanism. Now, BerqWP preloads LCP separately for mobile and desktop.
-
-= 1.3.3 =
-* Enhance WebP Images
-* Fixed bugs
-
-= 1.3.2 =
-* Updated layout
-* Enhance WebP images
-* Added review notification
-
-= 1.3.1 =
-* Fixed a bug regarding WebP images.
-
-= 1.3 =
-* BerqWP Lite initial release.
-* SearchPro plugin temporarily switch with BerqWP Lite.
+Older releases, back to the first one, are on [berqwp.com/changelog](https://berqwp.com/changelog/) and in changelog.txt in the plugin folder.

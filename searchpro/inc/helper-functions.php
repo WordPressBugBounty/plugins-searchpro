@@ -1,7 +1,9 @@
 <?php
 
-use BerqWP\BerqWP;
-use BerqWP_Deps\voku\helper\HtmlDomParser;
+use BerqWP\Dependencies\voku\helper\HtmlDomParser;
+use BerqWP\Cloud\Configs as cloudConfigs;
+use BerqWP\Configs;
+use BerqWP\Cache\Cloudflare;
 
 if (!defined('ABSPATH'))
     exit;
@@ -85,7 +87,7 @@ function berqwp_activate_single_site() {
     if (empty(berqwp_get_license_key())) {
         set_transient('berqwp_redirect', true, 1);
     }
-    update_option('berqwp_sync_addons', true);
+    \BerqWP\Admin\Onboarding::start();
     do_action('berqwp_activate_plugin');
 }
 
@@ -230,6 +232,23 @@ function berqwp_is_slug_excludable($slug)
 
     $exclude_items = apply_filters('berqwp_exclude_slug_match', $exclude_items);
 
+    // Parameters listed under Dynamic Caching are cached on purpose, like orderby
+    $dynamic_params = function_exists('get_option') ? (array) get_option('berqwp_dynamic_params', []) : [];
+    $exclude_items = array_filter($exclude_items, function ($item) use ($dynamic_params) {
+        $param = trim($item, '?&=');
+        // "?" (any query string) gives way too, so the listed parameters can be cached.
+        // Other query strings are still kept out by bwp_query_is_cacheable().
+        if ($param === '' && $dynamic_params) {
+            return false;
+        }
+        foreach ($dynamic_params as $dynamic) {
+            if ($dynamic === $param || ($param !== '' && substr($item, -1) !== '=' && strpos($dynamic, $param) === 0)) {
+                return false;
+            }
+        }
+        return true;
+    });
+
     foreach ($exclude_items as $item) {
         if (strpos($slug, $item) !== false) {
             return true;
@@ -260,12 +279,16 @@ function bwp_canonicalize_page_url($url) {
     $uses_trailing_slash = substr(rtrim($permalink_structure), -1) === '/';
     $has_trailing_slash  = substr($path, -1) === '/';
 
+    // The slash goes at the end of the path, before any query string
+    $parts = explode('?', $url, 2);
+    $query = isset($parts[1]) ? '?' . $parts[1] : '';
+
     if ($uses_trailing_slash && !$has_trailing_slash) {
-        return trailingslashit($url);
+        return trailingslashit($parts[0]) . $query;
     }
 
     if (!$uses_trailing_slash && $has_trailing_slash) {
-        return untrailingslashit($url);
+        return untrailingslashit($parts[0]) . $query;
     }
 
     return $url;
@@ -275,7 +298,7 @@ function bwp_sync_permalink_config() {
     $permalink_structure = get_option('permalink_structure');
     $trailing_slash = empty($permalink_structure) ? null : (substr(rtrim($permalink_structure), -1) === '/');
 
-    $berqconfigs = berqConfigs::getInstance();
+    $berqconfigs = \BerqWP\Configs::getInstance();
     $current = $berqconfigs->get_configs();
 
     if ($current === false || !array_key_exists('permalink_trailing_slash', $current) || $current['permalink_trailing_slash'] !== $trailing_slash) {
@@ -292,20 +315,11 @@ function berqwp_get_page_params($page_url, $is_forced = false)
 
     $page_slug = bwp_url_into_path($page_url);
     $key = '';
-    $berqconfigs = berqConfigs::getInstance();
+    $berqconfigs = \BerqWP\Configs::getInstance();
     $berqwp_configs = $berqconfigs->get_configs();
 
-    $optimization_mode = get_option('berq_opt_mode');
-
-    if ($optimization_mode == 4) {
-        $optimization_mode = 'aggressive';
-    } elseif ($optimization_mode == 3) {
-        $optimization_mode = 'blaze';
-    } elseif ($optimization_mode == 2) {
-        $optimization_mode = 'medium';
-    } elseif ($optimization_mode == 1) {
-        $optimization_mode = 'basic';
-    }
+    // BerqWP Basic runs the Smart mode, BerqWP Premium lets you pick another one
+    $optimization_mode = 'medium';
 
 	$home_url = berqwp_home_url();
 
@@ -322,20 +336,21 @@ function berqwp_get_page_params($page_url, $is_forced = false)
         'enable_critical_css'       => get_option('berqwp_enable_critical_css'),
         'enable_used_css'           => get_option('berqwp_enable_used_css'),
         'force_include_critical_css'=> get_option('berqwp_force_include_critical_css', []),
-        'exclude_css'               => get_option('berqwp_exclude_css', []),
-        'exclude_js'                => get_option('berqwp_exclude_js', []),
+        'exclude_css'               => array_merge((array) get_option('berqwp_exclude_css', []), (array) get_option('berqwp_exclude_css_sources', [])),
+        'exclude_js'                => array_merge((array) get_option('berqwp_exclude_js', []), (array) get_option('berqwp_exclude_js_sources', [])),
+        'self_host_assets'          => get_option('berqwp_self_host_assets'),
+        'self_host_exclude'         => get_option('berqwp_self_host_exclude', []),
         'exclude_third_party_js'    => get_option('berqwp_exclude_third_party_js', []),
         'async_excluded_styles'     => get_option('berqwp_async_excluded_styles'),
-        'prerender_link'            => get_option('berqwp_prerender_on_hover'),
         'defer_excluded_js'         => get_option('berqwp_defer_excluded_js'),
         'delay_third_party_scripts' => get_option('berqwp_delay_third_party_scripts'),
         'lazy_render'               => get_option('berqwp_lazy_render'),
         'img_lazyloading'           => get_option('berqwp_image_lazyloading'),
         'exclude_img_lazy_load'     => get_option('berqwp_exclude_lazy_load_images', []),
         'lazy_load_videos'          => get_option('berqwp_lazy_load_videos'),
+        'prerender_link'            => get_option('berqwp_prerender_on_hover'),
         'youtube_lazyloading'       => get_option('berqwp_lazyload_youtube_embed'),
         'preload_yt_poster'         => get_option('berqwp_preload_yt_poster'),
-        'js_mode'                   => get_option('berqwp_javascript_execution_mode'),
         'key'                       => $key,
         // 'interaction_delay'         => get_option('berqwp_interaction_delay'),
         'use_cdn'                   => get_option('berqwp_enable_cdn'),
@@ -346,15 +361,11 @@ function berqwp_get_page_params($page_url, $is_forced = false)
         'enable_cwv'                => get_option('berqwp_enable_cwv'),
         'preload_cookiebanner'      => get_option('berqwp_preload_cookiebanner'),
         'css_optimization'          => get_option('berq_css_optimization'),
-        'js_optimization'           => get_option('berq_js_optimization'),
+        'js_optimization'           => 'auto',
         'exclude_cdn'               => get_option('berq_exclude_cdn', []),
         'webhook'                   => true,
         'version'                   => BERQWP_VERSION
     );
-
-    if (!get_option('berqwp_can_use_fluid_images')) {
-        $post_data['fluid_images'] = 0;
-    }
 
     // if (defined('BERQ_STAGING')) {
     //     $post_data['run_queue'] = 1;
@@ -369,65 +380,17 @@ function berqwp_get_page_params($page_url, $is_forced = false)
         $post_data['force'] = true;
     }
 
-    return $post_data;
+    return apply_filters('berqwp_page_params', $post_data);
 }
 
-function bwp_pass_account_requirement()
-{
-    global $berq_log;
-    $berqWP = \berqWP::getInstance();
 
-    $license_key = berqwp_get_license_key();
-
-    if (empty($license_key)) {
-        return false;
-    }
-
-    global $berq_log;
-    // $berq_log->info("License key check from bwp_pass_account_requirement function.");
-
-    $key_response = $berqWP->verify_license_key($license_key);
-
-    if (empty($key_response->product_ref)) {
-        return false;
-    }
-
-    if ($key_response->result !== 'success' || $key_response->status !== 'active') {
-        // $berq_log->error("account requirement: license verification failed");
-        return false;
-    }
-
-    if ($key_response->product_ref == 'Free Account' && bwp_cached_pages_count() >= 10) {
-        return false;
-    }
-
-    if ($key_response->product_ref == 'Starter' && bwp_cached_pages_count() >= 100) {
-        return false;
-    }
-
-    return true;
-}
-
+/**
+ * Queue a page for optimization. Forced pages go to the front of the queue.
+ */
 function warmup_cache_by_url($page_url, $is_forced = false, $async = false)
 {
 
-    if (!berqwp_can_use_cloud()) {
-        return;
-    }
-
     if (empty($page_url)) {
-        return;
-    }
-
-    if (empty(berqwp_get_license_key())) {
-        return;
-    }
-
-    if (berq_is_localhost() && !defined('BERQWP_ALLOW_LOCALHOST')) {
-        return;
-    }
-
-    if (berq_is_localhost() && defined('BERQWP_ALLOW_LOCALHOST') && BERQWP_ALLOW_LOCALHOST === false) {
         return;
     }
 
@@ -456,20 +419,7 @@ function warmup_cache_by_url($page_url, $is_forced = false, $async = false)
         return;
     }
 
-    global $berq_log;
-    $berq_log->info('warming page: ' . $page_url);
-
-    // Prepare post data for this page
-    $post_data = berqwp_get_page_params($page_url, $is_forced);
-
-    $berqwp = new BerqWP(get_option('berqwp_license_key'), null, optifer_cache);
-    $timeout = 30;
-
-    if ($async) {
-        $timeout = 1;
-    }
-
-    $berqwp->request_cache($post_data, $timeout);
+    \BerqWP\Queue\Runner::getInstance()->add($page_url, $is_forced ? 1 : 10);
 }
 
 function bwp_is_home_cached()
@@ -1016,9 +966,9 @@ function bwp_is_openlitespeed_server()
     $is_litespeed = false;
     $is_litespeed = isset($_SERVER['SERVER_SOFTWARE']) && strpos($_SERVER['SERVER_SOFTWARE'], 'LiteSpeed') !== false;
 
-    $headers = getallheaders();
-    foreach ($headers as $header => $value) {
-        if (stripos($value, 'LiteSpeed') !== false) {
+    // Request headers are in $_SERVER as HTTP_*. getallheaders() isn't available on the command line (WP-CLI).
+    foreach ($_SERVER as $key => $value) {
+        if (strpos($key, 'HTTP_') === 0 && is_string($value) && stripos($value, 'LiteSpeed') !== false) {
             $is_litespeed = true;
         }
     }
@@ -1199,10 +1149,25 @@ function update_image_url_extension($image_url, $file_extension)
     return $new_image_url;
 }
 
+// PHP 8 functions, for PHP 7.4 on WordPress older than 5.9 (which adds them itself)
 if (!function_exists('str_contains')) {
     function str_contains(string $haystack, string $needle): bool
     {
         return strpos($haystack, $needle) !== false;
+    }
+}
+
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
+if (!function_exists('str_ends_with')) {
+    function str_ends_with(string $haystack, string $needle): bool
+    {
+        return $needle === '' || substr($haystack, -strlen($needle)) === $needle;
     }
 }
 
@@ -1429,25 +1394,6 @@ function bwp_get_static_cache_dir()
     return $dir;
 }
 
-function bwp_webhook()
-{
-    require_once optifer_PATH . '/api/webhook.php';
-}
-
-function bwp_update_configs_webhook()
-{
-    require_once optifer_PATH . '/api/update_configs.php';
-}
-
-function bwp_check_status_webhook()
-{
-    require_once optifer_PATH . '/api/check_status.php';
-}
-
-function bwp_handle_request_cache()
-{
-    require_once optifer_PATH . '/api/request_cache.php';
-}
 
 function bwp_get_translatepress_urls($page_url)
 {
@@ -1525,7 +1471,7 @@ function bwp_get_sitemap()
         unset($post_params['page_url']);
         $post_params['key'] = '';
 
-        $berqconfigs = berqConfigs::getInstance();
+        $berqconfigs = \BerqWP\Configs::getInstance();
         $configs = $berqconfigs->get_configs();
         $post_params['cache_lifespan'] = $configs['cache_lifespan'];
         $post_params['sandbox'] = get_option('berqwp_enable_sandbox');
@@ -1614,31 +1560,81 @@ function bwp_get_sitemap()
     }
 }
 
-function bwp_show_account()
+// ----------------------------------------------------------------------
+// White label, see WHITE-LABEL.md. Each one is a wp-config.php constant
+// and a filter, the filter wins.
+// ----------------------------------------------------------------------
+
+/**
+ * The plugin's name everywhere in the dashboard. BERQWP_PLUGIN_NAME, filter berqwp_plugin_name.
+ */
+function berqwp_plugin_name()
 {
-    if (!defined('BERQWP_HIDE_ACCOUNT')) {
-        return true;
-    }
+    $name = defined('BERQWP_PLUGIN_NAME') && trim((string) BERQWP_PLUGIN_NAME) !== '' ? trim((string) BERQWP_PLUGIN_NAME) : 'BerqWP';
 
-    if (defined('BERQWP_HIDE_ACCOUNT') && BERQWP_HIDE_ACCOUNT) {
-        return false;
-    }
-
-    return true;
+    return (string) apply_filters('berqwp_plugin_name', $name);
 }
 
+/**
+ * The logo at the top of the settings, network and onboarding pages. BERQWP_LOGO, filter berqwp_logo.
+ */
+function berqwp_logo()
+{
+    $logo = defined('BERQWP_LOGO') && BERQWP_LOGO ? (string) BERQWP_LOGO : optifer_URL . 'admin/img/logo.svg';
+
+    return (string) apply_filters('berqwp_logo', $logo);
+}
+
+/**
+ * The icon in the admin menu and the admin bar: an image URL or a data URI.
+ * BERQWP_MENU_ICON, filter berqwp_menu_icon.
+ */
+function berqwp_menu_icon($default)
+{
+    $icon = defined('BERQWP_MENU_ICON') && BERQWP_MENU_ICON ? (string) BERQWP_MENU_ICON : $default;
+
+    return (string) apply_filters('berqwp_menu_icon', $icon);
+}
+
+// "BerqWP Premium", or the custom name with Premium after it
+function berqwp_premium_name()
+{
+    /* translators: %s: plugin name */
+    return sprintf(__('%s Premium', 'searchpro'), berqwp_plugin_name());
+}
+
+/**
+ * Links to the berqwp.com account, pricing and add-ons, the connect buttons, the
+ * onboarding and the review notice. BERQWP_HIDE_ACCOUNT, filter berqwp_show_account.
+ */
+function bwp_show_account()
+{
+    $show = !(defined('BERQWP_HIDE_ACCOUNT') && BERQWP_HIDE_ACCOUNT);
+
+    return (bool) apply_filters('berqwp_show_account', $show);
+}
+
+/**
+ * Help center and guide links. BERQWP_HIDE_DOCS, filter berqwp_show_docs.
+ */
 function bwp_show_docs()
 {
+    $show = !(defined('BERQWP_HIDE_DOCS') && BERQWP_HIDE_DOCS);
 
-    if (!defined('BERQWP_HIDE_DOCS')) {
-        return true;
-    }
+    return (bool) apply_filters('berqwp_show_docs', $show);
+}
 
-    if (defined('BERQWP_HIDE_DOCS') && BERQWP_HIDE_DOCS) {
-        return false;
-    }
+/**
+ * A BerqWP script or stylesheet address with its version in the query string, like
+ * app.js?ver=5.0.0.1794929412: the plugin version plus the file's last change. Browsers and
+ * caches load the file again whenever it changes, even without a version bump.
+ * Enqueue it with the version null, so WordPress doesn't add a second "ver".
+ */
+function berqwp_asset_url($url, $path, $version)
+{
+    $time = @filemtime($path);
 
-    return true;
+    return $url . '?ver=' . $version . ($time ? '.' . $time : '');
 }
 
 function bwp_admin_home_url($relative_path = '')
@@ -1830,27 +1826,6 @@ function bwp_is_option_updated($option_name)
     return !$values_changed;
 }
 
-function bwp_request_purge_license_key_cache()
-{
-
-    $license_key = berqwp_get_license_key();
-    $parsed_url = parse_url(home_url());
-    $domain = $parsed_url['host'];
-
-    if (empty($domain) || empty($license_key)) {
-        return;
-    }
-
-    wp_remote_post(BerqWP::$endpoint."license/flush", [
-        'timeout' => 30,
-        'body'  => [
-            'domain' => $domain,
-            'license_key' => $license_key,
-            'site_url' => home_url(),
-        ]
-    ]);
-
-}
 
 function bwp_display_logs()
 {
@@ -1863,7 +1838,7 @@ function bwp_display_logs()
         }
 
         // Define the path to the BerqWP logs file
-        $log_file_path = optifer_cache . '/logs/berqwp.log'; // Adjust path if needed
+        $log_file_path = optifer_cache . 'logs/berqwp.log.php';
 
         // Check if the log file exists
         if (!file_exists($log_file_path)) {
@@ -1872,7 +1847,7 @@ function bwp_display_logs()
         }
 
         // Read and display the log file content
-        $logs = file_get_contents($log_file_path);
+        $logs = \BerqWP\Configs::read_private($log_file_path);
 
         if ($logs === false) {
             echo '<div>Unable to read the log file.</div>';
@@ -1892,20 +1867,31 @@ function bwp_cf_flush_all()
         $apitoken = get_option('berqwp_cf_creden')['apitoken'];
         $zoneid = get_option('berqwp_cf_creden')['zoneid'];
 
-        $berqCloudflareAPIHandler = new berqCloudflareAPIHandler($email, $apitoken, $zoneid);
-        $berqCloudflareAPIHandler->purge_all_cache();
+        $berqCloudflareAPIHandler = new Cloudflare($email, $apitoken, $zoneid);
+        bwp_cf_log_failure($berqCloudflareAPIHandler->purge_all_cache(), 'everything');
     }
 }
 
-function bwp_cf_flush_page($url)
+// $by_tag: also purge the page's cache tag. Free plans allow 5 tag purges a minute, so a page
+// stored for the first time skips it: Cloudflare can't have an older copy of it.
+// Sent at the end of the request, see Cloudflare::send_queued_purges().
+function bwp_cf_flush_page($url, $by_tag = true)
 {
-    if (!empty(get_option('berqwp_cf_creden'))) {
-        $email = get_option('berqwp_cf_creden')['email'];
-        $apitoken = get_option('berqwp_cf_creden')['apitoken'];
-        $zoneid = get_option('berqwp_cf_creden')['zoneid'];
+    if (Cloudflare::connected()) {
+        Cloudflare::queue_page_purge($url, $by_tag);
+    }
+}
 
-        $berqCloudflareAPIHandler = new berqCloudflareAPIHandler($email, $apitoken, $zoneid);
-        $berqCloudflareAPIHandler->flush_url($url);
+/**
+ * A purge Cloudflare refused goes in the BerqWP log, with Cloudflare's reason. Without it a
+ * bad token or a missing permission left no trace, and visitors kept the old page.
+ */
+function bwp_cf_log_failure($result, $what)
+{
+    global $berq_log;
+
+    if (empty($result['success']) && !empty($berq_log)) {
+        $berq_log->warning("Cloudflare didn't purge $what. " . ($result['message'] ?? ''));
     }
 }
 
@@ -1916,9 +1902,30 @@ function bwp_cf_delete_rules()
         $apitoken = get_option('berqwp_cf_creden')['apitoken'];
         $zoneid = get_option('berqwp_cf_creden')['zoneid'];
 
-        $berqCloudflareAPIHandler = new berqCloudflareAPIHandler($email, $apitoken, $zoneid);
+        $berqCloudflareAPIHandler = new Cloudflare($email, $apitoken, $zoneid);
         $berqCloudflareAPIHandler->delete_rule_by_description('BerqWP cache rules');
     }
+}
+
+/**
+ * The rules for wp-content/cache/berqwp/.htaccess. Everything is closed except what browsers
+ * load: cached pages, and the fonts, styles, scripts and images BerqWP self-hosts in assets/
+ * and stores in images/. PHP files stay closed even with a second extension, like a.php.css.
+ *
+ * Only mod_rewrite, so it needs no more than AllowOverride FileInfo, like WordPress's own
+ * rules. "Order" and "Deny" need AllowOverride Limit, and many hosts don't allow it: Apache
+ * then answered 500 for every file here, cached pages too.
+ */
+function bwp_cache_htaccess_rules()
+{
+    return <<<HTACCESS
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule \.(php\d*|phtml|phar)(\.|$) - [F,NC]
+    RewriteCond %{REQUEST_FILENAME} !(/index\.html\.gz|\.(css|js|woff2?|ttf|otf|eot|svg|png|jpe?g|gif|webp|avif|ico))$ [NC]
+    RewriteRule .* - [F]
+</IfModule>
+HTACCESS;
 }
 
 function bwp_lock_cache_directory()
@@ -1943,27 +1950,11 @@ function bwp_lock_cache_directory()
         return;
     }
 
-    $rules = <<<HTACCESS
-Order allow,deny
-Deny from all
-
-<FilesMatch "index\.html\.gz$">
-    Order allow,deny
-    Allow from all
-</FilesMatch>
-
-# Block PHP execution and dot-files to prevent webshell deployment
-<FilesMatch "\.php\d*$|\.phtml$|\.phar$">
-    Order allow,deny
-    Deny from all
-</FilesMatch>
-<FilesMatch "^\.">
-    Order allow,deny
-    Deny from all
-</FilesMatch>
-HTACCESS;
-
-    file_put_contents($htaccess_path, $rules);
+    // Written on every load, so it's only rewritten when the rules changed
+    $rules = bwp_cache_htaccess_rules();
+    if (@file_get_contents($htaccess_path) !== $rules) {
+        file_put_contents($htaccess_path, $rules);
+    }
 
     // Suppress directory listing
     $index_stub = $cache_dir . 'index.php';
@@ -1987,14 +1978,63 @@ function bwp_delete_php_files_in_cache()
     );
 
     foreach ($iterator as $file) {
-        if ($file->isFile() && in_array(strtolower($file->getExtension()), $php_extensions, true)) {
+        if ($file->isFile() && in_array(strtolower($file->getExtension()), $php_extensions, true) && !bwp_is_own_php_file($file->getRealPath())) {
             @unlink($file->getRealPath());
         }
     }
 }
 
+/**
+ * BerqWP's own .php files in its cache folder: private files that start with
+ * Configs::GUARD (config.php, the log) and the blank index.php in each folder.
+ */
+function bwp_is_own_php_file($path)
+{
+    $start = (string) @file_get_contents($path, false, null, 0, 64);
+
+    return strpos($start, \BerqWP\Configs::GUARD) === 0 || in_array($start, ["<?php\n// Silence is golden.\n", '<?php // Silence is golden'], true);
+}
+
+/**
+ * Excluded user agents as extra alternatives for the .htaccess user agent rule,
+ * e.g. ['MyBot', 'My App'] => "|MyBot|My\\sApp". Regex characters are escaped, and
+ * whitespace becomes \\s because a space or a tab would end the rule's pattern.
+ */
+function bwp_htaccess_user_agents($keywords)
+{
+    $pattern = '';
+
+    foreach ((array) $keywords as $keyword) {
+        $keyword = trim((string) $keyword);
+
+        if ($keyword !== '') {
+            // Any whitespace, a tab too, would split the rule and Apache would answer 500 everywhere
+            $pattern .= '|' . preg_replace('/\s/', '\\\\s', preg_quote($keyword, '/'));
+        }
+    }
+
+    return $pattern;
+}
+
+/**
+ * The site's root .htaccess. get_home_path() is an admin function, and the cache can be
+ * rebuilt before WordPress loads it, like when 4.x updates to v5 and the tier is saved.
+ */
+function bwp_root_htaccess_path()
+{
+    if (!function_exists('get_home_path')) {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+    }
+
+    return get_home_path() . '.htaccess';
+}
+
 function bwp_write_htaccess_rules($ignore_sandbox = false)
 {
+    if (!function_exists('got_mod_rewrite')) {
+        require_once ABSPATH . 'wp-admin/includes/misc.php';
+    }
+
     if (!got_mod_rewrite() || bwp_is_openlitespeed_server()) {
         return;
     }
@@ -2003,10 +2043,15 @@ function bwp_write_htaccess_rules($ignore_sandbox = false)
         return;
     }
 
-    $htaccess = get_home_path() . '.htaccess';
+    $htaccess = bwp_root_htaccess_path();
     $cache_tag_host = parse_url(home_url(), PHP_URL_HOST);
 
     if (!is_writable($htaccess)) {
+        return;
+    }
+
+    // The block broke this server once, see bwp_htaccess_still_works()
+    if (get_option('berqwp_htaccess_failed')) {
         return;
     }
 
@@ -2014,6 +2059,9 @@ function bwp_write_htaccess_rules($ignore_sandbox = false)
     // so caching works whether the site uses trailing slashes or not.
     $permalink_structure = get_option('permalink_structure');
     $uses_trailing_slash = empty($permalink_structure) || substr(rtrim($permalink_structure), -1) === '/';
+
+    // User agents the site owner excluded, the server must not serve them cache either
+    $excluded_agents = bwp_htaccess_user_agents(\BerqWP\Configs::getInstance()->get_configs()['exclude_user_agents'] ?? []);
 
     $slash_conds = $uses_trailing_slash
         ? ['    RewriteCond %{REQUEST_URI} /$']
@@ -2025,10 +2073,12 @@ function bwp_write_htaccess_rules($ignore_sandbox = false)
         '    RewriteCond %{REQUEST_METHOD} !POST',
         '    RewriteCond %{QUERY_STRING} ^$',
         '    RewriteCond %{HTTP_COOKIE} !(wp\-postpass|wordpress_logged_in|comment_author|woocommerce_cart_hash|edd_items_in_cart) [NC]',
-        '    RewriteCond %{HTTP_USER_AGENT} !(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Sogou|Exabot|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Applebot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|BLEXBot|archive\.org_bot|UptimeRobot|Pingdom|ChatGPT-User|GPTBot|ClaudeBot|Bytespider) [NC]',
+        '    RewriteCond %{HTTP_USER_AGENT} !(Googlebot|Google-InspectionTool|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Sogou|Exabot|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Applebot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|BLEXBot|archive\.org_bot|UptimeRobot|Pingdom|ChatGPT-User|GPTBot|ClaudeBot|Bytespider' . $excluded_agents . ') [NC]',
     ], $slash_conds, [
         '    RewriteCond %{DOCUMENT_ROOT}/wp-content/cache/berqwp/html/%{HTTP_HOST}%{REQUEST_URI}/index.html.gz -f',
-        '    RewriteRule .* /wp-content/cache/berqwp/html/%{HTTP_HOST}%{REQUEST_URI}/index.html.gz [L]',
+        // The cache folder, without the slash at the end, for the page's Cloudflare cache tag
+        '    RewriteCond %{HTTP_HOST}%{REQUEST_URI} ^(.+?)/*$',
+        '    RewriteRule .* /wp-content/cache/berqwp/html/%{HTTP_HOST}%{REQUEST_URI}/index.html.gz [L,E=BWP_TAG:%1]',
         '</IfModule>',
         '<IfModule mod_mime.c>',
         '    <FilesMatch "index\.html\.gz$">',
@@ -2045,28 +2095,11 @@ function bwp_write_htaccess_rules($ignore_sandbox = false)
         '        Header set Vary "Accept-Encoding, Cookie"',
         '        Header set CDN-Cache-Control "max-age=2592000"',
         '        Header set Cache-Control "public, max-age=600, s-maxage=2592000, stale-while-revalidate=86400"',
-        '        Header set Cache-Tag "' . $cache_tag_host . '"',
+        // The same tags as bwp_page_cache_tag(). The rewrite is an internal redirect, so the
+        // folder set above arrives as REDIRECT_BWP_TAG.
+        '        Header set Cache-Tag "' . $cache_tag_host . ',bwp:%{REDIRECT_BWP_TAG}e"',
         '        Header set X-Content-Type-Options "nosniff"',
         '    </FilesMatch>',
-        '</IfModule>',
-        '<IfModule mod_expires.c>',
-        '    ExpiresActive On',
-        '    ExpiresByType text/css                  "access plus 1 year"',
-        '    ExpiresByType application/javascript     "access plus 1 year"',
-        '    ExpiresByType text/javascript            "access plus 1 year"',
-        '    ExpiresByType image/jpeg                 "access plus 1 year"',
-        '    ExpiresByType image/png                  "access plus 1 year"',
-        '    ExpiresByType image/gif                  "access plus 1 year"',
-        '    ExpiresByType image/webp                 "access plus 1 year"',
-        '    ExpiresByType image/avif                 "access plus 1 year"',
-        '    ExpiresByType image/svg+xml              "access plus 1 year"',
-        '    ExpiresByType image/x-icon               "access plus 1 year"',
-        '    ExpiresByType font/woff                  "access plus 1 year"',
-        '    ExpiresByType font/woff2                 "access plus 1 year"',
-        '    ExpiresByType application/font-woff      "access plus 1 year"',
-        '    ExpiresByType application/font-woff2     "access plus 1 year"',
-        '    ExpiresByType application/x-font-ttf     "access plus 1 year"',
-        '    ExpiresByType application/x-font-opentype "access plus 1 year"',
         '</IfModule>',
         '<IfModule mod_headers.c>',
         '    <FilesMatch "\.(css|js)$">',
@@ -2108,12 +2141,45 @@ function bwp_write_htaccess_rules($ignore_sandbox = false)
         $contents = $block . "\n" . $contents;
     }
 
+    $previous = file_exists($htaccess) ? file_get_contents($htaccess) : '';
+    if ($contents === $previous) {
+        return;
+    }
+
     file_put_contents($htaccess, $contents);
+
+    // A rule this server doesn't allow makes Apache answer 500 for every address, the whole
+    // site goes down. When that happens the file is put back and the block isn't written again.
+    if (!bwp_htaccess_still_works()) {
+        file_put_contents($htaccess, $previous);
+        update_option('berqwp_htaccess_failed', 1, false);
+
+        global $berq_log;
+        if ($berq_log) {
+            $berq_log->error('The server answered 500 after BerqWP added its rules to .htaccess, so they were removed again. Pages are still cached and served by PHP.');
+        }
+    }
+}
+
+/**
+ * False when a static file of WordPress answers 500, which Apache does for every address
+ * when .htaccess has a rule it doesn't allow. Anything else, like a failed connection on a
+ * server that can't reach itself, counts as working.
+ */
+function bwp_htaccess_still_works()
+{
+    $response = wp_remote_get(includes_url('images/blank.gif') . '?berqwp-check=' . time(), [
+        'timeout' => 10,
+        'sslverify' => false,
+        'redirection' => 0,
+    ]);
+
+    return is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 500;
 }
 
 function bwp_remove_htaccess_rules()
 {
-    $htaccess = get_home_path() . '.htaccess';
+    $htaccess = bwp_root_htaccess_path();
 
     if (!file_exists($htaccess)) {
         return;
@@ -2239,9 +2305,12 @@ function berqwp_appendHtmlToHead($buffer, $htmlToAppend)
         $buffer = substr_replace($buffer, PHP_EOL . $htmlToAppend, $pos, 0);
     }
 
-    // Fix missing </body> tag
+    // Fix missing </body> tag, before the last </html> only. Earlier ones can sit inside scripts or iframes.
     if (stripos($buffer, '</body>') === false) {
-        $buffer = str_replace('</html>', '</body>' . PHP_EOL . '</html>', $buffer);
+        $pos = strripos($buffer, '</html>');
+        if ($pos !== false) {
+            $buffer = substr_replace($buffer, '</body>' . PHP_EOL, $pos, 0);
+        }
     }
 
     return $buffer;
@@ -2352,54 +2421,9 @@ function berqwp_is_file_url($url)
 
 function berqwp_clear_cache_queue()
 {
-    $berqconfigs = berqConfigs::getInstance();
-    $site_id = $berqconfigs->get_configs()['site_id'];
-    $berqwp = new BerqWP(berqwp_get_license_key(), null, null);
-    $berqwp->clear_cache_queue(home_url(), $site_id);
+    \BerqWP\Queue\Queue::clear();
 }
 
-function berqwp_sync_addons($license_key, $site_url)
-{
-    if (empty($license_key) || empty($site_url)) {
-        return false;
-    }
-
-    $post_data = [
-        'license_key' => $license_key,
-        'site_url' => $site_url,
-    ];
-
-    $args = array(
-        'body' => wp_json_encode($post_data),
-        'method' => 'POST',
-        'timeout' => 20,
-        'headers' => array(
-            'Content-Type' => 'application/json',
-        ),
-    );
-
-    global $berq_log;
-    $berq_log->info("Trigger addon sync");
-
-    $response = wp_remote_post('https://berqwp.com/wp-json/berqwp/active-addons', $args);
-    $response_body = wp_remote_retrieve_body($response);
-    $json = json_decode($response_body, true);
-
-    if (empty($json) || $json['status'] !== 'success') {
-        return false;
-    }
-
-    if (is_array($json['active_addons'])) {
-
-        $enable_fluid_images = in_array('fluid_images', $json['active_addons']);
-        if ($enable_fluid_images && !get_option('berqwp_can_use_fluid_images')) {
-            update_option('berqwp_can_use_fluid_images', 1);
-            update_option('bwp_require_flush_cache', 1);
-        } elseif (!$enable_fluid_images) {
-            update_option('berqwp_can_use_fluid_images', 0);
-        }
-    }
-}
 
 function berqwp_validate_url_array($urls)
 {
@@ -2428,7 +2452,7 @@ function berqwp_render_toggle($name, $checked) {
 <?php
 }
 
-function bwp_log_recently_optimized_page($page_url)
+function bwp_log_recently_optimized_page($page_url, $status = 'optimized')
 {
     if (empty($page_url)) return;
 
@@ -2447,6 +2471,8 @@ function bwp_log_recently_optimized_page($page_url)
     array_unshift($log, [
         'url'       => esc_url_raw($page_url),
         'cached_at' => current_time('Y-m-d H:i:s'),
+        'time'      => time(),
+        'status'    => $status === 'failed' ? 'failed' : 'optimized',
     ]);
 
     if (count($log) > 200) {
@@ -2472,13 +2498,6 @@ function bwp_remove_recently_optimized_entry($page_url)
     update_option('berqwp_recently_optimized', wp_json_encode($log), false);
 }
 
-function berqwp_can_use_cloud() {
-    $berqconfigs = berqConfigs::getInstance();
-    $configs = $berqconfigs->get_configs();
-    $license_key = berqwp_get_license_key();
-
-    return !empty($configs['site_id']) && !empty($configs['secret']) && !empty($configs['optimization_method']) && $configs['optimization_method'] == 'cloud' && !empty($license_key);
-}
 
 function berqwp_generate_site_id() {
     $blog_id     = get_current_blog_id();

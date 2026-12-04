@@ -9,11 +9,12 @@ if (!defined('optifer_PATH')) {
     define('optifer_PATH', WP_CONTENT_DIR . '/plugins/searchpro/');
 }
 
-if (is_dir(optifer_PATH)) {
-    require_once WP_CONTENT_DIR . '/plugins/searchpro/inc/crawler/berqDetectCrawler.php';
-    require_once WP_CONTENT_DIR . '/plugins/searchpro/inc/cache/class-ignoreparams.php';
+if (is_dir(optifer_PATH) && !isset($_GET['disable_berqwp'])) {
+    if (!defined('BERQWP_AUTOLOADED')) {
+        require_once WP_CONTENT_DIR . '/plugins/searchpro/build/vendor/autoload.php';
+        define('BERQWP_AUTOLOADED', true);
+    }
     require_once WP_CONTENT_DIR . '/plugins/searchpro/inc/dropin-functions.php';
-    require_once WP_CONTENT_DIR . '/plugins/searchpro/inc/class-berqconfigs.php';
     require_once WP_CONTENT_DIR . '/plugins/searchpro/inc/common-functions.php';
     
     bwp_serve_advanced_cache('dropin');

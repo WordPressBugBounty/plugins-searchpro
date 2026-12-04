@@ -1392,7 +1392,7 @@ a.berq-stat-refresh svg {
   margin-top: 20px;
 }
 
-.berq-box-title.cloud-exclusive::after {
+.berq-box-title.premium-only::after {
   content: "Premium";
   font-weight: normal;
   font-size: 12px;

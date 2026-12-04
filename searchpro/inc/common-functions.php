@@ -1,7 +1,7 @@
 <?php
 
 function bwp_pass_cookie_requirement() {
-    $berqconfigs = berqConfigs::getInstance();
+    $berqconfigs = \BerqWP\Configs::getInstance();
     $configs = $berqconfigs->get_configs();
     $default = ['berqwpnocache', 'wp-postpass', 'comment_author', 'woocommerce_cart_hash', 'edd_items_in_cart'];
     $excluded_cookies = array_merge($configs['exclude_cookies'], $default);
@@ -19,6 +19,30 @@ function bwp_pass_cookie_requirement() {
                     return false;
                 }
             }
+        }
+    }
+
+    return true;
+}
+
+/**
+ * False when the visitor's browser or app matches a user agent the site owner excluded.
+ * Case-insensitive and matches any part, so "MyMonitor" also matches "mymonitor/2.1".
+ */
+function bwp_pass_user_agent_requirement() {
+    $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+    if ($user_agent === '') {
+        return true;
+    }
+
+    $configs = \BerqWP\Configs::getInstance()->get_configs();
+
+    foreach ((array) ($configs['exclude_user_agents'] ?? []) as $keyword) {
+        $keyword = trim((string) $keyword);
+
+        if ($keyword !== '' && stripos($user_agent, $keyword) !== false) {
+            return false;
         }
     }
 
@@ -91,6 +115,16 @@ function bwp_get_request_url() {
 //     return $host . $path;
 // }
 
+/**
+ * The Cloudflare cache tag of one cached page, its cache folder: "bwp:example.com/about-us".
+ * Purging by URL misses copies a zone keeps apart with a custom cache key (device type,
+ * headers), purging by tag reaches them. The .htaccess rules send the same tag, see
+ * bwp_write_htaccess_rules().
+ */
+function bwp_page_cache_tag($url) {
+    return 'bwp:' . bwp_build_cache_path($url);
+}
+
 function bwp_build_cache_path($url) {
     $parts = parse_url($url);
     $host = $parts['host'] ?? '';
@@ -157,10 +191,40 @@ function bwp_redirect_to_canonical_slash($wants_trailing_slash) {
     exit();
 }
 
+/**
+ * The queue starts a worker by requesting a page and hangs up after a few seconds. Without
+ * this, PHP stops the worker when it notices, so it's called as early as possible: in the
+ * cache drop-in, and when the plugin loads on sites without it. 'berqwp_queue' is Runner::PARAM.
+ */
+function bwp_keep_queue_worker_running() {
+    if (isset($_GET['berqwp_queue'])) {
+        ignore_user_abort(true);
+    }
+}
+
 function bwp_serve_advanced_cache($serve_from = 'plugin') {
-    
+
+    bwp_keep_queue_worker_running();
+
+    if (isset($_GET['disable_berqwp'])) {
+        return;
+    }
+
     if (php_sapi_name() === 'cli' || (defined('WP_CLI') && WP_CLI)) {
         return;
+    }
+
+    // Drop-ins written by BerqWP 4.1 and older don't load the autoloader. The site would
+    // crash before WordPress loads and could never replace the old drop-in, so it's loaded here.
+    if (!defined('BERQWP_AUTOLOADED')) {
+        $autoload = dirname(__DIR__) . '/build/vendor/autoload.php';
+
+        if (!file_exists($autoload)) {
+            return;
+        }
+
+        require_once $autoload;
+        define('BERQWP_AUTOLOADED', true);
     }
 
     if ( strpos( $_SERVER["REQUEST_URI"], "berqwp-ping" ) !== false ) {
@@ -168,16 +232,25 @@ function bwp_serve_advanced_cache($serve_from = 'plugin') {
         exit();
     }
 
-    if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'GET' && !bwp_is_user_logged_in() && !bwp_is_ajax() && !berqDetectCrawler::is_crawler() && bwp_pass_cookie_requirement()) {
+    $is_crawler = \BerqWP\Crawler\Detector::is_crawler();
+    $site_configs = \BerqWP\Configs::getInstance()->get_configs();
+    $crawler_ready = !empty($site_configs['crawler_ready']);
 
-        $berqconfigs = berqConfigs::getInstance();
+    // The network admin turned BerqWP off for this site
+    if (!empty($site_configs['disabled'])) {
+        return;
+    }
+
+    if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'GET' && !bwp_is_user_logged_in() && !bwp_is_ajax() && (!$is_crawler || $crawler_ready) && bwp_pass_cookie_requirement() && bwp_pass_user_agent_requirement()) {
+
+        $berqconfigs = \BerqWP\Configs::getInstance();
         $configs = $berqconfigs->get_configs();
         $url = bwp_get_request_url();
         $url = @dropin_remove_ignore_params($url);
         $cache_key = md5($url);
         $cache_directory = WP_CONTENT_DIR . '/cache/berqwp/html/';
         if (defined('MULTISITE') && MULTISITE) {
-            $blog_id = berqConfigs::detect_blog_id_from_request();
+            $blog_id = \BerqWP\Configs::detect_blog_id_from_request();
             $cache_directory .= 'site-' . $blog_id . '/';
         }
         $cache_file = $cache_directory . $cache_key . '.html';
@@ -185,8 +258,6 @@ function bwp_serve_advanced_cache($serve_from = 'plugin') {
         $cache_file_gz = $cache_directory . bwp_build_cache_path($url) . '/index.html.gz';
         $cache_file = $cache_file_gz;
         $cache_max_life = file_exists($cache_file) ? @filemtime($cache_file) + $configs['cache_lifespan'] : null;
-        // $compression_enabled = $configs['page_compression'] === true;
-        $compression_enabled = true;
         $accept_encoding = $_SERVER['HTTP_ACCEPT_ENCODING'] ?? '';
         $supports_gzip = strpos($accept_encoding, 'gzip') !== false;
         $domain = isset($_SERVER['HTTP_HOST']) ? strip_tags(stripslashes($_SERVER['HTTP_HOST'])) : '';
@@ -203,24 +274,21 @@ function bwp_serve_advanced_cache($serve_from = 'plugin') {
             return;
         }
 
-        if ($request_path !== '/' && isset($configs['permalink_trailing_slash']) && $configs['permalink_trailing_slash'] !== null) {
-            $has_trailing_slash = substr($request_path, -1) === '/';
-            if ($configs['permalink_trailing_slash'] !== $has_trailing_slash) {
-                bwp_redirect_to_canonical_slash($configs['permalink_trailing_slash']);
-            }
-        }
-
         if (file_exists($cache_file) && $cache_max_life > time()) {
-            $file_content = @file_get_contents($cache_file);
-
             if (!isset($_GET['creating_cache']) && file_exists($cache_file)) {
 
-                if (strpos($file_content, "Optimized with BerqWP's instant cache") !== false && (filemtime($cache_file) + DAY_IN_SECONDS) < time()) {
-                    return;
+                // "/about" and "/about/" share one cache file, so redirect to the canonical form
+                // before serving it. Only done here, when we are about to serve cache. Otherwise
+                // WordPress handles the request and decides itself (it never redirects REST routes).
+                if ($request_path !== '/' && isset($configs['permalink_trailing_slash']) && $configs['permalink_trailing_slash'] !== null) {
+                    $has_trailing_slash = substr($request_path, -1) === '/';
+                    if ($configs['permalink_trailing_slash'] !== $has_trailing_slash) {
+                        bwp_redirect_to_canonical_slash($configs['permalink_trailing_slash']);
+                    }
                 }
 
                 // Prepare gzip cache file
-                if ($compression_enabled && file_exists($cache_file_gz)) {
+                if (file_exists($cache_file_gz)) {
                     $cache_file = $cache_file_gz;
                     // header('Content-Encoding: gzip');
                     header_remove('Content-Encoding');
@@ -245,7 +313,7 @@ function bwp_serve_advanced_cache($serve_from = 'plugin') {
                     // header('Cache-Control: no-cache, must-revalidate');
                     header('Cache-Control: public, max-age=600, s-maxage=2592000, stale-while-revalidate=86400', true);
                     header('cdn-cache-control: max-age=2592000');
-                    header("Cache-Tag: $domain");
+                    header("Cache-Tag: $domain," . bwp_page_cache_tag($url));
                     exit();
 
                 }
@@ -263,10 +331,38 @@ function bwp_serve_advanced_cache($serve_from = 'plugin') {
                 // header('Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=60, must-revalidate', true);
                 header('Cache-Control: public, max-age=600, s-maxage=2592000, stale-while-revalidate=86400', true);
                 header('cdn-cache-control: max-age=2592000');
-                header("Cache-Tag: $domain");
+                header("Cache-Tag: $domain," . bwp_page_cache_tag($url));
                 // header("Content-Security-Policy: script-src 'self' blob: 'unsafe-inline'");
                 header('Vary: Accept-Encoding, Cookie');
+
+                // Pages are stored compressed. The rare client that can't read gzip gets them unpacked.
+                if (!$supports_gzip) {
+                    $html = @gzdecode(file_get_contents($cache_file));
+                    if ($html !== false) {
+                        if ($is_crawler) {
+                            $html = bwp_crawler_ready_html($html);
+                            bwp_crawler_ready_headers();
+                        }
+                        header('Content-Length: ' . strlen($html), true);
+                        echo $html;
+                        exit();
+                    }
+                }
+
                 header('Content-Encoding: gzip', true);
+
+                // Crawlers get every image and background right away
+                if ($is_crawler) {
+                    $html = @gzdecode(file_get_contents($cache_file));
+                    if ($html !== false) {
+                        $body = gzencode(bwp_crawler_ready_html($html));
+                        bwp_crawler_ready_headers();
+                        header('Content-Length: ' . strlen($body), true);
+                        echo $body;
+                        exit();
+                    }
+                }
+
                 header('Content-Length: ' . filesize($cache_file), true);
                 readfile($cache_file);
                 exit();
@@ -275,4 +371,76 @@ function bwp_serve_advanced_cache($serve_from = 'plugin') {
         }
 
     }
+}
+
+/**
+ * Undoes BerqWP's lazy loading in a cached page, for search engine crawlers.
+ * Images and videos get their real src and srcset back, lazy backgrounds go back in style.
+ */
+/**
+ * The crawler version of a page differs from the visitors' one at the same URL. It's
+ * private, so a CDN or browser never stores it and serves it to the wrong one.
+ */
+function bwp_crawler_ready_headers()
+{
+    header('X-BerqWP-Crawler: ready');
+    header('Cache-Control: private, no-store, max-age=0', true);
+    header_remove('cdn-cache-control');
+    header_remove('Cache-Tag');
+}
+
+function bwp_crawler_ready_html($html)
+{
+    // Crawlers never scroll or tap, so scripts and styles delayed until interaction would
+    // never run in their render. This starts them right after the page loads instead,
+    // the delay loader treats berqwpLoadJS like an interaction.
+    $start_delayed = '<script data-berqwp-crawler>addEventListener("load",function(){dispatchEvent(new Event("berqwpLoadJS"))});</script>';
+    $html = preg_replace('#</body>#i', $start_delayed . '</body>', $html, 1);
+
+    $html = preg_replace_callback('/<(?:img|source|video)\b[^>]*\bdata-berqwp(?:src|-srcset)=[^>]*>/i', function ($m) {
+        $tag = $m[0];
+
+        if (preg_match('/\sdata-berqwpsrc=/i', $tag)) {
+            $tag = preg_replace('/\ssrc=("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $tag);
+            $tag = preg_replace('/\sdata-berqwpsrc=/i', ' src=', $tag);
+        }
+
+        if (preg_match('/\sdata-berqwp-srcset=/i', $tag)) {
+            $tag = preg_replace('/\ssrcset=("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $tag);
+            $tag = preg_replace('/\sdata-berqwp-srcset=/i', ' srcset=', $tag);
+        }
+
+        return $tag;
+    }, $html);
+
+    return preg_replace_callback('/<[a-z][a-z0-9-]*\b[^>]*\sdata-berqwpbg=("[^"]*"|\'[^\']*\')[^>]*>/i', function ($m) {
+        $url = trim($m[1], '"\'');
+        $tag = str_replace(' data-berqwpbg=' . $m[1], '', $m[0]);
+        $tag = preg_replace('/(\sclass=["\'][^"\']*)\blazy-berqwpbg\b/i', '$1', $tag);
+        $background = 'background-image:url(&quot;' . $url . '&quot;)';
+
+        if (preg_match('/\sstyle=(["\'])(.*?)\1/i', $tag, $style)) {
+            $value = rtrim(trim($style[2]), ';');
+            return str_replace($style[0], ' style=' . $style[1] . ($value === '' ? '' : $value . ';') . $background . $style[1], $tag);
+        }
+
+        return preg_replace('/^<([a-z][a-z0-9-]*)/i', '<$1 style="' . $background . '"', $tag);
+    }, $html);
+}
+
+/**
+ * Whether a URL with a query string can be cached: every parameter must be one
+ * of the Dynamic Caching parameters. Each set of values gets its own cached copy.
+ */
+function bwp_query_is_cacheable($url, $dynamic_params)
+{
+    $query = parse_url($url, PHP_URL_QUERY);
+
+    if (empty($query)) {
+        return true;
+    }
+
+    parse_str($query, $params);
+
+    return empty(array_diff(array_keys($params), (array) $dynamic_params));
 }

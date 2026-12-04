@@ -20,7 +20,7 @@ function bwp_is_user_logged_in() {
 
 function dropin_remove_ignore_params($slug)
 {
-    $tracking_params = ignoreParams::$query_params;
+    $tracking_params = \BerqWP\Cache\IgnoreParams::$query_params;
 
     // Parse the provided slug
     $url_parts = parse_url($slug);
@@ -71,7 +71,7 @@ function berqwp_dropin_is_page_url_excluded($page_url) {
         return false;
     }
 
-    $berqconfigs = berqConfigs::getInstance();
+    $berqconfigs = \BerqWP\Configs::getInstance();
     $configs = $berqconfigs->get_configs();
     $pages_to_exclude = $configs['exclude_urls'];
 
