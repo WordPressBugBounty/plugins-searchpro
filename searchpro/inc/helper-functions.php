@@ -1276,13 +1276,16 @@ function bwp_sendPostRequestInBackground($url, $params)
     }
 }
 
-function bwp_is_webpage()
+function bwp_is_webpage($headers = null)
 {
-    $headers = headers_list();
+    $headers = $headers ?? headers_list();
     $contentType = '';
 
+    // Only the Content-Type header itself. X-Content-Type-Options: nosniff also contains
+    // "Content-Type", so does Vary: accept, content-type. When one came first every page
+    // looked like it wasn't HTML.
     foreach ($headers as $header) {
-        if (stripos($header, 'Content-Type') !== false) {
+        if (stripos($header, 'Content-Type:') === 0) {
             $contentType = $header;
             break;
         }

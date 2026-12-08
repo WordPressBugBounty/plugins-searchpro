@@ -18,11 +18,11 @@ class WPEngine {
 
         if (class_exists('WpeCommon')) {
             if ( method_exists( 'WpeCommon', 'purge_memcached' ) ) {
-                WpeCommon::purge_memcached();
+                \WpeCommon::purge_memcached();
             }
 
             if ( method_exists( 'WpeCommon', 'purge_varnish_cache' ) ) {
-                WpeCommon::purge_varnish_cache();
+                \WpeCommon::purge_varnish_cache();
             }
         }
     }
@@ -35,7 +35,7 @@ class WPEngine {
 
         if (class_exists('WpeCommon')) {
             if ( method_exists( 'WpeCommon', 'purge_memcached' ) ) {
-                WpeCommon::purge_memcached();
+                \WpeCommon::purge_memcached();
             }
 
             // WpeCommon::purge_varnish_cache() does not support per-URL purge; using reverse proxy purge instead

@@ -53,6 +53,9 @@ require_once __DIR__ . '/plugin/IvorySearch.php';
 require_once __DIR__ . '/plugin/ThePlusAddons.php';
 require_once __DIR__ . '/plugin/Cytrio.php';
 require_once __DIR__ . '/plugin/Cimo.php';
+require_once __DIR__ . '/plugin/GravityForms.php';
+require_once __DIR__ . '/plugin/MediaGrid.php';
+require_once __DIR__ . '/plugin/Rezgo.php';
 
 // Theme
 require_once __DIR__ . '/theme/Astra.php';

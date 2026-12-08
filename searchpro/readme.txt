@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.1
-Stable tag: 5.0.1
+Stable tag: 5.0.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.2 =
+Fixes a fatal error on sites running TranslatePress and when clearing the cache on WP Engine. Recommended for everyone on 5.0. Click Flush cache once after updating.
+
 = 5.0.1 =
 Fixes inline scripts that were cut off on some pages, and a cache queue that could keep the CPU busy when a site removed BerqWP's query string. Recommended for everyone on 5.0.0.
 
@@ -294,6 +297,15 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.2 =
+
+* [Bug] BerqWP 5 stopped with a fatal error on sites running TranslatePress. It works with TranslatePress again.
+* [Bug] On WP Engine, clearing the cache stopped with a fatal error. It clears WP Engine's caches again.
+* [Bug] When a plugin sent the X-Content-Type-Options header before the page's Content-Type, BerqWP thought pages weren't HTML and cached nothing. Those pages are cached again.
+* [Bug] Lazy Load Iframes had no effect. Maps, forms and other embeds now load when they come into view, and with YouTube Embed Posters on, a video shows its thumbnail until it's clicked. Gravity Forms, Media Grid and Rezgo frames still load right away.
+* [Bug] Plausible, Umami, Fathom and Rybbit stopped tracking visits when BerqWP served their scripts from your site. They load from their own servers now.
+* [Bug] On sites that printed stray text in the page head, cached pages could lose their layout, like with Divi. The layout stays now.
 
 = 5.0.1 =
 

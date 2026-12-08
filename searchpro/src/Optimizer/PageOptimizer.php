@@ -214,10 +214,12 @@ class PageOptimizer {
 
                 (function(){
 
+                    // The placeholder has no height, Chrome never counts it as 10% visible.
+                    // Threshold 0 fires once it's in view, 200px early so the iframe is ready.
                     var options = {
-                        root: null, // null means the viewport
-                        rootMargin: '0px', // adjust as needed
-                        threshold: 0.1 // adjust as needed
+                        root: null,
+                        rootMargin: '200px 0px',
+                        threshold: 0
                     };
 
                     var bwp_iframe_observer = new IntersectionObserver(function (entries, observer) {
@@ -1231,28 +1233,43 @@ HTML;
         return $buffer;
     }
 
+    /**
+     * Iframes load when they come into view, like BerqWP Photon did. Each one is swapped for a
+     * <div class="berqwp-lazy-youtube"> holding the iframe, and iframe_lazy_load_js() puts it
+     * back. With YouTube Embed Posters on, a YouTube iframe shows its thumbnail instead and
+     * loads the player on click. Iframes a plugin controls itself (iframe_lazyload_skip) and
+     * ones marked data-berqWPexclude are left alone.
+     */
     function lazy_load_iframes($buffer) {
+        $skip = Rules::get('iframe_lazyload_skip');
         $dom = HtmlDomParser::str_get_html($buffer);
 
         foreach ($dom->find('iframe') as $element) {
-            $outerhtml = $element->outertext;
-            $outerhtml = apply_filters('photon_before_iframe_optimization', $outerhtml);
-            $isyoutube = false;
+            $tag = $element->outertext;
 
-            if ($this->settings['preload_yt_poster']) {
+            if ($element->hasAttribute('data-berqwpexclude') || self::has_any($tag, $skip)) {
+                continue;
+            }
 
-                if (preg_match('/youtube\.com\/embed\/([a-zA-Z0-9_-]+)/', $element->src, $matches)) {
-                    $videoId = $matches[1];
-                    $isyoutube = true;
+            // No address of its own, like Gravity Forms' about:blank frame: a script fills it or
+            // a form posts into it, so it has to stay in the page
+            $src = trim((string) ($element->getAttribute('data-src') ?: $element->getAttribute('src')));
+            if ($src === '' || preg_match('/^(about|javascript):/i', $src)) {
+                continue;
+            }
 
-                    // Generate the thumbnail URL
-                    $thumbnailUrl = "https://img.youtube.com/vi/{$videoId}/hqdefault.jpg";
-                    $highresthumbnailUrl = "https://img.youtube.com/vi/{$videoId}/maxresdefault.jpg";
+            if (strpos($tag, 'youtube.com') !== false && !$element->hasAttribute('referrerpolicy')) {
+                $element->setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+            }
 
+            if ($this->settings['preload_yt_poster'] && preg_match('/youtube\.com\/embed\/([a-zA-Z0-9_-]+)/', (string) $element->src, $matches)) {
+                $videoId = $matches[1];
+                $thumbnailUrl = "https://img.youtube.com/vi/{$videoId}/hqdefault.jpg";
+                $highresthumbnailUrl = "https://img.youtube.com/vi/{$videoId}/maxresdefault.jpg";
 
-                    if (strpos($element->src, 'autoplay=1') !== false && strpos($element->src, 'mute=') === false) {
-                        $element->setAttribute('src', $element->src . "&mute=1");
-                    }
+                if (strpos($element->src, 'autoplay=1') !== false && strpos($element->src, 'mute=') === false) {
+                    $element->setAttribute('src', $element->src . "&mute=1");
+                }
 
                     // Generate lazy-load HTML content for srcdoc
                     $srcdocContent = <<<HTML
@@ -1278,47 +1295,40 @@ HTML;
             </a>
             HTML;
 
-                    // Update the iframe attributes
-                    $element->setAttribute('srcdoc', $srcdocContent);
-
-                    $element->setAttribute('src', $element->src); // Remove immediate src loading
-                }
-
-                if ($isyoutube && $element->hasAttribute('data-berqWPexclude')) {
-                    continue;
-                }
-
-            }
-
-            if (strpos($outerhtml, 'youtube.com') !== false && !$element->hasAttribute('referrerpolicy')) {
-                $element->setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-            }
-
-            if ($element->hasAttribute('data-berqWPexclude')) {
+                // The thumbnail is light, so this iframe stays in the page
+                $element->setAttribute('srcdoc', $srcdocContent);
                 continue;
             }
 
-            $class = $element->getAttribute('class');
-
-            if (!empty($class)) {
-                $classes = explode(' ', $class ?? '');
-                $classes = array_filter($classes, fn($c) => $c !== 'lazyload');
-                $class = trim(implode(' ', $classes));
+            // Another lazy loader's marker, BerqWP takes over
+            $class = trim(implode(' ', array_diff(explode(' ', (string) $element->getAttribute('class')), ['lazyload'])));
+            if ($class === '') {
+                $element->removeAttribute('class');
+            } else {
                 $element->setAttribute('class', $class);
             }
 
+            // Lazy loaders keep the real address in data-src
             if ($element->hasAttribute('data-src')) {
-                $element->setAttribute('rm-src', $element->src);
-                $element->removeAttribute('src');
+                $element->setAttribute('rm-src', (string) $element->getAttribute('src'));
+                $element->setAttribute('src', $element->getAttribute('data-src'));
+                $element->removeAttribute('data-src');
             }
 
-            $outerhtml = esc_attr($element->outertext);
-
-            $element->outertext = '<div class="berqwp-lazy-youtube" data-embed="' . $outerhtml . '"></div>';
-
+            $element->outertext = '<div class="berqwp-lazy-youtube" data-embed="' . esc_attr($element->outertext) . '"></div>';
         }
 
         return (string) $dom;
+    }
+
+    private static function has_any($text, $needles) {
+        foreach ($needles as $needle) {
+            if ($needle !== '' && strpos($text, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function store_cache($buffer) {
@@ -1367,6 +1377,36 @@ HTML;
 
     }
 
+    /**
+     * Text a site prints by mistake inside <head>, like a pasted add_filter() line, makes the HTML
+     * parser close <head> and open its own <body> there. It then drops the page's real <body>
+     * tag with its classes, and themes like Divi lose their layout. Browsers copy those
+     * attributes over. This parses such a page once and does the same, so every later step sees
+     * the real <body>. Pages without stray text are left as they are.
+     */
+    static function fix_stray_head_text($html) {
+        $start = stripos($html, '<head');
+        $end = stripos($html, '</head>');
+
+        if ($start === false || $end === false || !preg_match('/<body\s[^>]*>/i', substr($html, $end), $tag)) {
+            return $html;
+        }
+
+        // What's left of <head> without its tags and the elements that hold text, like <title>
+        $head = substr($html, $start, $end - $start);
+        $head = preg_replace('#<(script|style|title|noscript|template|textarea)\b.*?</\1\s*>|<!--.*?-->#is', '', $head);
+
+        if (trim(html_entity_decode(strip_tags($head))) === '') {
+            return $html;
+        }
+
+        $parsed = (string) HtmlDomParser::str_get_html($html);
+
+        $bare = stripos($parsed, '<body>');
+
+        return $bare === false ? $parsed : substr_replace($parsed, $tag[0], $bare, strlen('<body>'));
+    }
+
     function buffer_end($buffer) {
 
         // $buffer = file_get_contents('/Users/hamzamairaj/Local Sites/plugin-berqwp/app/public/wp-content/plugins/searchpro/inc/photon/page.html');
@@ -1386,6 +1426,7 @@ HTML;
 
         [ $buffer, $template_placeholders ] = $this->extract_template_scripts( $buffer );
         $buffer = $this->escape_html_end_in_scripts( $buffer );
+        $buffer = self::fix_stray_head_text( $buffer );
 
         if ( ! empty( $this->settings['self_host_assets'] ) ) {
             $buffer = SelfHostAssets::process( $buffer, $this->settings['self_host_exclude'] );
@@ -1437,7 +1478,7 @@ HTML;
         }
 
         if ($this->settings['youtube_lazyloading']) {
-            // $buffer = $this->lazy_load_iframes($buffer);
+            $buffer = $this->lazy_load_iframes($buffer);
         }
 
         $buffer = apply_filters('berqwp_optimize_buffer', $buffer, $this);

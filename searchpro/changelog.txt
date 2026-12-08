@@ -4,6 +4,15 @@ Every BerqWP release, newest first. The latest release is also on the plugin pag
 
 [New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug.
 
+= 5.0.2 =
+
+* [Bug] BerqWP 5 stopped with a fatal error on sites running TranslatePress. It works with TranslatePress again.
+* [Bug] On WP Engine, clearing the cache stopped with a fatal error. It clears WP Engine's caches again.
+* [Bug] When a plugin sent the X-Content-Type-Options header before the page's Content-Type, BerqWP thought pages weren't HTML and cached nothing. Those pages are cached again.
+* [Bug] Lazy Load Iframes had no effect. Maps, forms and other embeds now load when they come into view, and with YouTube Embed Posters on, a video shows its thumbnail until it's clicked. Gravity Forms, Media Grid and Rezgo frames still load right away.
+* [Bug] Plausible, Umami, Fathom and Rybbit stopped tracking visits when BerqWP served their scripts from your site. They load from their own servers now.
+* [Bug] On sites that printed stray text in the page head, cached pages could lose their layout, like with Divi. The layout stays now.
+
 = 5.0.1 =
 
 * [Bug] Inline scripts with "<script" in their own code, like the one from FAZ Cookie Manager, were cut off and part of the code showed on the page. They stay whole now.

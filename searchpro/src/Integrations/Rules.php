@@ -16,6 +16,7 @@ if (!defined('ABSPATH')) exit;
  *   js_buffer           PageOptimizer: callables that clean the page before its scripts are handled
  *   page_scripts        PageOptimizer: JavaScript added at the end of the page
  *   lazyload_skip       PageOptimizer: images with this text in their tag aren't lazy loaded
+ *   iframe_lazyload_skip PageOptimizer: iframes with this text in their tag aren't lazy loaded
  *   animation_scripts   AnimationCompat: script file in assets/compat => text the page must contain
  *   animation_styles    AnimationCompat: text the page must contain => CSS
  *   self_host_skip      SelfHostAssets: hosts that must load from their own servers

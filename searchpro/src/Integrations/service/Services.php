@@ -29,6 +29,11 @@ Rules::add('self_host_skip', [
     'connect.facebook.net',
     'youtube.com',
     'player.vimeo.com',
+    // Analytics that find their server from the script's own address, a copy sends the tracking to the wrong place
+    'rybbit.io',
+    'plausible.io',
+    'cloud.umami.is',
+    'usefathom.com',
 ]);
 
 // The exclude pickers' Services: keyword in the script or stylesheet => name

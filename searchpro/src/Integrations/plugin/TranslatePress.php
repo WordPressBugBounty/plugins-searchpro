@@ -11,7 +11,7 @@ class berqTranslatePress {
 
     function get_page_translations($translated_urls, $post_url) {
         if (class_exists('TRP_Translate_Press')) {
-            $trp           = TRP_Translate_Press::get_trp_instance();
+            $trp           = \TRP_Translate_Press::get_trp_instance();
             $trp_settings  = $trp->get_component( 'settings' );
             $settings      = $trp_settings->get_settings();
             $url_converter = $trp->get_component( 'url_converter' );
