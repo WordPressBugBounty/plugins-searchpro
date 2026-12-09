@@ -2,7 +2,11 @@ BerqWP changelog
 
 Every BerqWP release, newest first. The latest release is also on the plugin page on WordPress.org.
 
-[New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug.
+[New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug, [Security] a security fix.
+
+= 5.0.3 =
+
+* [Security] A visitor could replace the cached copy of a page while BerqWP was caching it, using the cache queue's link. Only BerqWP's own request can cache a page now, and only for that page. Thanks to [kta1kri](https://github.com/kta1kri) for reporting it.
 
 = 5.0.2 =
 

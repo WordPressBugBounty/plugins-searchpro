@@ -2,8 +2,8 @@
 Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
-Tested up to: 7.1
-Stable tag: 5.0.2
+Tested up to: 7.2
+Stable tag: 5.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.3 =
+Security fix for the cache queue. Recommended for everyone on 5.0.
+
 = 5.0.2 =
 Fixes a fatal error on sites running TranslatePress and when clearing the cache on WP Engine. Recommended for everyone on 5.0. Click Flush cache once after updating.
 
@@ -297,6 +300,10 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.3 =
+
+* [Security] A visitor could replace the cached copy of a page while BerqWP was caching it, using the cache queue's link. Only BerqWP's own request can cache a page now, and only for that page. Thanks to [kta1kri](https://github.com/kta1kri) for reporting it.
 
 = 5.0.2 =
 

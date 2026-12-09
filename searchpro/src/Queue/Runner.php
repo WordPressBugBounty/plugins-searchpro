@@ -450,9 +450,18 @@ class Runner
         $lock = self::read_lock();
         $token = sanitize_text_field(wp_unslash($_GET[self::PARAM]));
 
-        if (empty($lock) || empty($lock['ids']) || !hash_equals($lock['token'], $token)) {
+        // A started run's token is the public word "running", it never starts a worker
+        if (empty($lock) || empty($lock['ids']) || $lock['token'] === self::RUNNING || !hash_equals($lock['token'], $token)) {
             // Usually a run that was given up on, arriving late
             self::log('worker request with an old token ignored, ' . (empty($lock) ? 'nothing running' : 'task ' . implode(',', $lock['ids']) . ' holds the queue'));
+            return;
+        }
+
+        $item = Queue::get($lock['ids'][0]);
+
+        // A page's worker is the page itself. Any other page would be stored as its cache.
+        if (!empty($item) && $item['type'] === 'page' && !self::same_page($_SERVER['REQUEST_URI'] ?? '/', $item['url'])) {
+            self::log(sprintf('worker request for another page ignored, task %s is %s', implode(',', $lock['ids']), $item['url']), 'warning');
             return;
         }
 
@@ -470,8 +479,6 @@ class Runner
         }
         $this->started = microtime(true);
         self::log(sprintf('worker started for task %s, %d s after it was requested', implode(',', $lock['ids']), time() - $lock['time']));
-
-        $item = Queue::get($lock['ids'][0]);
 
         if (empty($item)) {
             self::unlock();
@@ -500,6 +507,19 @@ class Runner
 
         // Output buffers are flushed at shutdown priority 1, so the page is stored by now
         add_action('shutdown', [$this, 'finish_worker'], 20);
+    }
+
+    /**
+     * Is the requested address ($request_uri, like "/about/?berqwp_queue=...") the page at $url?
+     * Only the path counts, a trailing slash or letter case aside.
+     */
+    static function same_page($request_uri, $url)
+    {
+        $path = function ($address) {
+            return strtolower(untrailingslashit(rawurldecode((string) wp_parse_url($address, PHP_URL_PATH))));
+        };
+
+        return $path($request_uri) === $path($url);
     }
 
     /**
