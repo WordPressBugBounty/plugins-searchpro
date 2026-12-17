@@ -42,6 +42,9 @@ $nav = apply_filters('berqwp_app_nav', $nav);
     <header class="bwp-header">
         <img src="<?php echo esc_url($logo); ?>" width="130" height="35" alt="<?php echo esc_attr(sprintf(/* translators: %s: plugin name */ __('%s Core Web Vitals Solution', 'searchpro'), berqwp_plugin_name())); ?>">
         <div class="bwp-header-actions">
+            <?php if (!berqwp_is_premium()) { ?>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=berqwp&view=license')); ?>" data-go="license" class="bwp-btn bwp-btn-upgrade"><?php esc_html_e('Upgrade to Premium', 'searchpro'); ?></a>
+            <?php } ?>
             <button type="button" class="bwp-btn bwp-btn-ghost" data-action="flush"><?php esc_html_e('Flush cache', 'searchpro'); ?></button>
             <button type="button" class="bwp-btn bwp-btn-primary" data-action="warmup"><?php esc_html_e('Warmup cache', 'searchpro'); ?></button>
         </div>
@@ -74,16 +77,6 @@ $nav = apply_filters('berqwp_app_nav', $nav);
 
             <?php if (berqwp_is_premium()) { ?>
                 <a href="#" data-go="license" class="bwp-plan"><span class="bwp-plan-name"><?php esc_html_e('Premium', 'searchpro'); ?></span></a>
-            <?php } else { ?>
-                <div class="bwp-plan-card">
-                    <span class="bwp-plan-card-title"><?php esc_html_e('Unlock with Premium', 'searchpro'); ?></span>
-                    <ul>
-                        <li><?php esc_html_e('Remove unused CSS', 'searchpro'); ?></li>
-                        <li><?php echo esc_html(sprintf(/* translators: %s: plugin name */ __('%s CDN', 'searchpro'), berqwp_plugin_name())); ?></li>
-                        <li><?php esc_html_e('Delay third-party scripts', 'searchpro'); ?></li>
-                    </ul>
-                    <a href="#" data-go="license" class="bwp-btn bwp-btn-primary bwp-btn-block"><?php esc_html_e('Upgrade to Premium', 'searchpro'); ?></a>
-                </div>
             <?php } ?>
         </nav>
 

@@ -1034,8 +1034,10 @@ HTML;
                 }
             }
 
-            $element->setAttribute('style', trim(str_replace($m[0], '', $style)));
-            $element->setAttribute('data-berqwpbg', $url);
+            // The style was decoded to find the URL. The parser writes values as they are,
+            // so they're escaped again, or a decoded quote would end the attribute.
+            $element->setAttribute('style', esc_attr(trim(str_replace($m[0], '', $style))));
+            $element->setAttribute('data-berqwpbg', esc_attr($url));
             $element->setAttribute('class', trim($element->getAttribute('class') . ' lazy-berqwpbg'));
         }
 

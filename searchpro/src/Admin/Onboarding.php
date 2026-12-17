@@ -7,29 +7,18 @@ if (!defined('ABSPATH')) exit;
 use BerqWP\License;
 
 /**
- * The first run after installing: a speed test, the results, then BerqWP Basic (name and
- * email) or BerqWP Premium (connect on berqwp.com), then the dashboard.
- *
- * The test scores the homepage three ways. Today: the homepage with a query string, which
- * BerqWP doesn't cache, so it's the page as WordPress makes it. Basic: the homepage BerqWP
- * has cached. Premium: a copy the BerqWP speed test optimizes. The browser runs Google
- * PageSpeed on the first two, berqwp.com runs the Premium one at the same time.
+ * The first run after installing: BerqWP Premium (connect on berqwp.com) or Basic (an optional
+ * email for updates), then the dashboard. Skipped when Premium is installed already.
  *
  * berqwp.com is behind the Cloudflare browser check, so everything a person does there goes
- * through their browser: the test, the Basic sign up and the Premium connect. Only the
- * connect code exchange and license checks come from this server.
+ * through their browser: the Basic sign up and the Premium connect. Only the connect code
+ * exchange and license checks come from this server.
  *
  * Only new installs see it. Sites updating from 4.x never run the activation hook.
  */
 class Onboarding
 {
     const STATE = 'berqwp_onboarding';
-
-    // Google PageSpeed API key for the "no BerqWP" and "Basic" scores, which the browser asks
-    // Google for itself. Google refuses most tests without a key. They run in the browser because
-    // Cloudflare stops requests to berqwp.com after 100 seconds, and a test can take longer.
-    // Anyone can read it in the plugin, so it's restricted to the PageSpeed API in Google Cloud.
-    const PAGESPEED_KEY = 'AIzaSyA8--BC9V14ndh-nGm6d8k1ORmBpWbI_cY';
 
     public static $instance = null;
 
@@ -44,7 +33,7 @@ class Onboarding
 
     function __construct()
     {
-        foreach (['test', 'connect', 'status', 'finish'] as $action) {
+        foreach (['connect', 'status', 'finish'] as $action) {
             add_action('wp_ajax_berqwp_onb_' . $action, [$this, 'ajax_' . $action]);
         }
         add_action('admin_init', [$this, 'handle_return']);
@@ -58,13 +47,19 @@ class Onboarding
             return '';
         }
 
+        // Premium is already bought, the license connects on the License page (opened first,
+        // see AdminPanel::license_first_url())
+        if (defined('BERQWP_PREMIUM_VERSION')) {
+            return '';
+        }
+
         return (string) get_option(self::STATE, '');
     }
 
     static function start()
     {
         if (get_option('berqwp_onboarded') === false && License::key() === '' && bwp_show_account()) {
-            update_option(self::STATE, 'test', false);
+            update_option(self::STATE, 'choose', false);
         }
     }
 
@@ -104,117 +99,8 @@ class Onboarding
     }
 
     /**
-     * The pages the browser tests on Google PageSpeed itself. "none" has ?nocache, which makes
-     * BerqWP skip its cache and tells the host's caches to skip theirs, so it's the page as
-     * WordPress makes it. Yoast SEO keeps the parameter (YoastSEO integration), where an unknown
-     * one was redirected away and the test measured the cached page. The value changes every
-     * time, so a CDN can't answer with an earlier copy.
-     */
-    static function test_urls()
-    {
-        $home = home_url('/');
-
-        return [
-            'none' => add_query_arg('nocache', strtolower(wp_generate_password(8, false)), $home),
-            'basic' => $home,
-        ];
-    }
-
-    /**
-     * Asked every few seconds until the homepage is cached. Then the browser tests "none" and
-     * "basic" on PageSpeed, and for "premium" asks berqwp.com for the cloud speed test's copy of the
-     * homepage and tests that. berqwp.com is behind the Cloudflare browser check, so the visitor's
-     * browser talks to it, not this server.
-     */
-    function ajax_test()
-    {
-        $this->verify();
-
-        $home = home_url('/');
-        $cached = bwp_get_cache_dir() . bwp_build_cache_path($home) . '/index.html.gz';
-
-        if (!file_exists($cached)) {
-            \BerqWP\Queue\Runner::getInstance()->add($home, 1);
-            \BerqWP\Queue\Runner::dispatch();
-
-            // Usually cached within seconds. Still waiting after 20, so find out why.
-            $since = (int) get_transient('berqwp_onb_warming');
-            if (!$since) {
-                set_transient('berqwp_onb_warming', time(), HOUR_IN_SECONDS);
-            }
-            $reason = $since && time() - $since > 20 ? self::warming_reason($home) : '';
-
-            // A run this server couldn't start by itself, the browser opens it instead
-            wp_send_json_success(['phase' => 'warming', 'reason' => $reason, 'worker' => \BerqWP\Queue\Runner::stalled_worker_url()]);
-        }
-
-        delete_transient('berqwp_onb_warming');
-        wp_send_json_success(['phase' => 'ready', 'home' => $home, 'urls' => self::test_urls()]);
-    }
-
-    /**
-     * Why the homepage isn't cached yet. The queue optimizes a page by requesting it from this
-     * server, so most of the time the site can't reach itself. Checked once a minute at most.
-     */
-    static function warming_reason($home)
-    {
-        $reason = get_transient('berqwp_onb_reason');
-        if ($reason !== false) {
-            return $reason;
-        }
-
-        $reason = self::reason_from_response(wp_remote_get($home, [
-            'timeout' => 15,
-            'redirection' => 0,
-            'sslverify' => false,
-            'user-agent' => 'BerqWP Queue',
-        ]));
-
-        if ($reason === '') {
-            global $wpdb;
-            $item = $wpdb->get_row($wpdb->prepare('SELECT status, attempts FROM ' . \BerqWP\Queue\Queue::table() . ' WHERE url_hash = %s', md5($home)), ARRAY_A);
-
-            if (!empty($item) && $item['status'] === 'failed') {
-                $reason = __('Your homepage loads, but optimizing it failed. The BerqWP log has the details.', 'searchpro');
-            }
-        }
-
-        set_transient('berqwp_onb_reason', $reason, MINUTE_IN_SECONDS);
-
-        return $reason;
-    }
-
-    // What a request from this server to its own homepage says about the queue. Empty when it looks fine.
-    static function reason_from_response($response)
-    {
-        if (is_wp_error($response)) {
-            /* translators: %s: the error */
-            return sprintf(__('Your site can’t load its own homepage (%s). BerqWP optimizes pages by requesting them from your server, so ask your host to allow requests from the server to its own site.', 'searchpro'), $response->get_error_message());
-        }
-
-        $code = (int) wp_remote_retrieve_response_code($response);
-
-        if ($code >= 300 && $code < 400) {
-            /* translators: %s: the address it redirects to */
-            return sprintf(__('Your homepage redirects to %s. Make the WordPress Address and Site Address in Settings › General match your real address.', 'searchpro'), wp_remote_retrieve_header($response, 'location'));
-        }
-
-        if (in_array($code, [401, 403, 429, 503], true)) {
-            /* translators: %d: HTTP status code */
-            return sprintf(__('Your homepage answered %d to a request from your own server. A password, firewall or bot protection, like Cloudflare, is blocking it. Allow the user agent “BerqWP Queue”.', 'searchpro'), $code);
-        }
-
-        if ($code !== 200) {
-            /* translators: %d: HTTP status code */
-            return sprintf(__('Your homepage answered %d to a request from your own server.', 'searchpro'), $code);
-        }
-
-        return '';
-    }
-
-    /**
-     * The Basic sign up form goes to berqwp.com in the browser, which signs the customer up
-     * and sends them back here (handle_return), for the same Cloudflare reason as the test.
+     * The Basic sign up goes to berqwp.com in the browser, which signs the customer up and sends
+     * them back here (handle_return). Only when they tick the box, it's optional.
      */
     static function subscribe_url()
     {
@@ -326,7 +212,7 @@ class Onboarding
 
     /**
      * Kept for the next page, which shows it on the Premium step (or the License page) instead
-     * of starting the onboarding over from the speed test.
+     * of starting the onboarding over from the first step.
      */
     static function connect_failed($message)
     {

@@ -13,10 +13,7 @@ class Ajax
 
     function __construct()
     {
-        add_action('wp_ajax_berqwp_refresh_cache_stats', [$this, 'refresh_cache_stats']);
-
         add_action('wp_ajax_berqwp_get_optimized_pages', [$this, 'berqwp_get_optimized_pages']);
-        add_action('wp_ajax_berqwp_recently_optimized_pages', [$this, 'ajax_recently_optimized_pages']);
 
     }
 
@@ -29,47 +26,6 @@ class Ajax
         }
 
         return self::$instance;
-    }
-
-    function refresh_cache_stats()
-    {
-
-        check_ajax_referer('wp_rest', 'nonce');
-
-        $post_types = get_option('berqwp_optimize_post_types');
-        $args = array(
-            'post_type' => $post_types,
-            'posts_per_page' => -1,
-            'fields' => 'ids',
-            'post_status' => 'publish'
-        );
-        $query = new \WP_Query($args);
-        $pages_to_exclude = get_option('berq_exclude_urls', []);
-        $total_pages = (int) $query->found_posts - count($pages_to_exclude);
-        $optimized_pages = bwp_cached_pages_count();
-
-        if (get_option('show_on_front') !== 'page') {
-            $total_pages++;
-        }
-
-        if (empty($total_pages) || $total_pages <= 0) {
-            $cached_percentage = 0;
-        } else {
-            $cached_percentage = round(($optimized_pages / $total_pages) * 100, 2);
-        }
-        if ($cached_percentage > 100) {
-            $cached_percentage = 100;
-        }
-
-        if ($cached_percentage < 0) {
-            $cached_percentage = 0;
-        }
-
-        $server_queue = get_option('berqwp_server_queue', []);
-
-        wp_send_json_success(['cache_count' => $optimized_pages, 'cache_percentage' => $cached_percentage, 'total' => $total_pages, 'server_queue' => count($server_queue)]);
-
-        die(); // Always exit in AJAX functions
     }
 
     function berqwp_get_optimized_pages()
@@ -240,54 +196,4 @@ class Ajax
         ]);
     }
 
-    function ajax_recently_optimized_pages()
-    {
-        check_ajax_referer('wp_rest', 'nonce');
-
-        $search = isset($_POST['search']) ? sanitize_text_field($_POST['search']) : '';
-        $start  = max(0, intval($_POST['start'] ?? 0));
-        $length = max(1, intval($_POST['length'] ?? 10));
-
-        $log = json_decode(get_option('berqwp_recently_optimized', '[]'), true);
-        if (!is_array($log)) $log = [];
-
-        if (!empty($search)) {
-            $s         = strtolower(rtrim($search, '/'));
-            $home      = strtolower(rtrim(home_url(), '/'));
-            // Strip the site root from the search term so we compare paths only.
-            // e.g. "http://plugin-berqwp.local/" → "", "/about" → "/about"
-            $s_path    = ltrim(str_starts_with($s, $home) ? substr($s, strlen($home)) : $s, '/');
-
-            $log = array_values(array_filter($log, function ($e) use ($s, $home, $s_path) {
-                $url      = strtolower(rtrim($e['url'], '/'));
-                $url_path = ltrim(str_starts_with($url, $home) ? substr($url, strlen($home)) : $url, '/');
-                // Exact path match (covers homepage: both empty)
-                if ($url_path === $s_path) return true;
-                // Path starts with the search path (only if search is non-empty to avoid matching everything)
-                if ($s_path !== '' && str_starts_with($url_path, $s_path)) return true;
-                // Full URL substring fallback
-                return $s_path === '' ? $url === $home : stripos($url_path, $s_path) !== false;
-            }));
-
-            // Sort: exact path match first, prefix match second, substring last
-            usort($log, function ($a, $b) use ($home, $s_path) {
-                $pa = ltrim(str_starts_with(strtolower(rtrim($a['url'], '/')), $home)
-                    ? substr(strtolower(rtrim($a['url'], '/')), strlen($home)) : strtolower(rtrim($a['url'], '/')), '/');
-                $pb = ltrim(str_starts_with(strtolower(rtrim($b['url'], '/')), $home)
-                    ? substr(strtolower(rtrim($b['url'], '/')), strlen($home)) : strtolower(rtrim($b['url'], '/')), '/');
-                $ra = $pa === $s_path ? 0 : (str_starts_with($pa, $s_path) ? 1 : 2);
-                $rb = $pb === $s_path ? 0 : (str_starts_with($pb, $s_path) ? 1 : 2);
-                return $ra <=> $rb;
-            });
-        }
-
-        $total    = count($log);
-        $page_log = array_slice($log, $start, $length);
-
-        wp_send_json_success([
-            'data'             => $page_log,
-            'total'            => $total,
-            'records_filtered' => $total,
-        ]);
-    }
 }

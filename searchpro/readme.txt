@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 5.0.4
+Stable tag: 5.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.5 =
+Security fixes for Lazy Load Images and two old dashboard requests. Recommended for everyone on 5.0.
+
 = 5.0.4 =
 Security fixes for Lazy Load Iframes and cache paths. Recommended for everyone on 5.0.
 
@@ -303,6 +306,13 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.5 =
+
+* [Security] Lazy Load Images could turn encoded characters in an inline style back into real quotes and brackets on cached pages, so an author could add a script that ran for visitors. BerqWP keeps them encoded now. Reported through Patchstack.
+* [Security] Two old dashboard requests showed the recently optimized pages and the cache stats to any logged-in user, Subscribers included. They're removed, the dashboard doesn't use them. Reported through Patchstack.
+* [Enhancement] With BerqWP Premium installed, BerqWP skips the setup and opens the License page, so you can connect your license right away.
+* [Change] The setup after installing is simpler. Choose BerqWP Premium or continue with basic features. No speed test, and the email for updates is optional.
 
 = 5.0.4 =
 

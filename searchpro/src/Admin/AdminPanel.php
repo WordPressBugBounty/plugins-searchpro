@@ -23,6 +23,7 @@ class AdminPanel {
 
         add_action('in_admin_header', [$this, 'remove_admin_notices']);
         add_action('admin_init', [$this, 'redirect_old_tab']);
+        add_action('admin_init', [$this, 'open_license_first']);
 
         // Refresh license key
         add_action('admin_post_bwp_refresh_license', [$this, 'handle_refresh_license_action']);
@@ -170,6 +171,34 @@ class AdminPanel {
 
         wp_safe_redirect(admin_url('admin.php?page=berqwp&view=' . $view));
         exit;
+    }
+
+    /**
+     * With Premium installed and no license yet, the BerqWP menu opens the License page, so the
+     * customer connects it right away. Once there's a key it opens the dashboard again.
+     * Returns the address to go to, or '' to stay.
+     */
+    static function license_first_url()
+    {
+        if (($_GET['page'] ?? '') !== 'berqwp' || isset($_GET['view']) || !defined('BERQWP_PREMIUM_VERSION')) {
+            return '';
+        }
+
+        if (\BerqWP\License::key() !== '' || !bwp_show_account() || \BerqWP\Multisite::is_managed()) {
+            return '';
+        }
+
+        return admin_url('admin.php?page=berqwp&view=license');
+    }
+
+    function open_license_first()
+    {
+        $url = self::license_first_url();
+
+        if ($url !== '') {
+            wp_safe_redirect($url);
+            exit;
+        }
     }
 
     function remove_admin_notices()

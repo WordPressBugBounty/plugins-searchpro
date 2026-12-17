@@ -11,7 +11,6 @@ class Database
     function __construct()
     {
         // Database: manual cleanup AJAX actions
-        add_action('wp_ajax_berqwp_db_run_action', [$this, 'ajax_db_run_action']);
         add_action('wp_ajax_berqwp_app_db_counts', [$this, 'ajax_counts']);
         add_action('wp_ajax_berqwp_app_db_clean', [$this, 'ajax_clean']);
 
@@ -307,27 +306,6 @@ class Database
             'counts' => self::counts($limit),
             'last_run' => __('just now', 'searchpro'),
         ]);
-    }
-
-    // AJAX: run a single Database tab cleanup action on demand
-    function ajax_db_run_action()
-    {
-        check_ajax_referer('wp_rest', 'nonce');
-
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permission denied.', 'searchpro')]);
-        }
-
-        $task = isset($_POST['task']) ? sanitize_text_field($_POST['task']) : '';
-        $limit = isset($_POST['limit']) ? max(0, (int) $_POST['limit']) : (int) get_option('berqwp_db_revision_limit', 5);
-
-        $result = self::run_task($task, ['limit' => $limit]);
-
-        if ($result === false) {
-            wp_send_json_error(['message' => __('Unknown cleanup task.', 'searchpro')]);
-        }
-
-        wp_send_json_success($result);
     }
 
     // Register a "once monthly" WP-Cron interval (core only ships hourly/twicedaily/daily)
