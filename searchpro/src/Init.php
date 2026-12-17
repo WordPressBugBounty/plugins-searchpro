@@ -13,6 +13,23 @@ class Init {
 
         add_action('init', [$this, 'set_initials']);
         add_action('admin_init', [__CLASS__, 'clean_up_4x']);
+        add_action('init', [__CLASS__, 'flush_after_update']);
+    }
+
+    /**
+     * Once after every update: cached pages carry the old version's scripts, so a security fix
+     * in them only reaches visitors after the pages are optimized again (5.0.4, lazy iframes).
+     */
+    static function flush_after_update()
+    {
+        if (get_option('berqwp_flushed_version') === BERQWP_VERSION) {
+            return;
+        }
+
+        // Saved first, so requests arriving during the flush don't start another one
+        update_option('berqwp_flushed_version', BERQWP_VERSION, false);
+
+        \BerqWP\Cache\PageCache::getInstance()->delete_cache_files();
     }
 
     /**

@@ -224,9 +224,11 @@ class Runner
                 if ($type !== '' && stripos($type, 'text/html') === false) {
                     // A file, not a page. Trying again gives the same file.
                     Queue::complete($item['id']);
-                } else {
+                } elseif ($landed !== '') {
                     // A redirect that drops the token isn't the page's fault
-                    Queue::release($item['id'], $landed === '');
+                    Queue::release($item['id'], false);
+                } else {
+                    self::release_task($item['id'], sprintf('the worker request answered %s, but the worker never started. A cache, redirect or security rule may answer it', $answer));
                 }
             }
             self::unlock();
@@ -250,6 +252,26 @@ class Runner
         }
 
         self::log(sprintf('worker request for %s answered %s in %.1f s', $first['url'], $answer, $took));
+    }
+
+    /**
+     * Puts a task back to wait, using an attempt. After its last attempt it's failed, and the
+     * log says which task and why. A failed page also shows in Recently Optimized.
+     */
+    static function release_task($id, $reason)
+    {
+        Queue::release($id);
+
+        $item = Queue::get($id);
+        if (empty($item) || $item['status'] !== 'failed') {
+            return;
+        }
+
+        self::log(sprintf('gave up on %s %s after %d attempts: %s. Retry starts it again', $item['type'], $item['url'], Queue::MAX_ATTEMPTS, $reason), 'warning');
+
+        if ($item['type'] === 'page') {
+            bwp_log_recently_optimized_page($item['url'], 'failed', $reason);
+        }
     }
 
     /**
@@ -279,10 +301,11 @@ class Runner
             return false;
         }
 
-        self::log(sprintf('worker for task %s never started in %d s, trying again', implode(',', $lock['ids']), time() - $lock['time']), 'warning');
+        $waited = time() - $lock['time'];
+        self::log(sprintf('worker for task %s never started in %d s, trying again', implode(',', $lock['ids']), $waited), 'warning');
 
         foreach ($lock['ids'] as $id) {
-            Queue::release($id);
+            self::release_task($id, sprintf('the worker never started in %d s. The server may have stopped the request', $waited));
         }
         self::unlock();
 
@@ -539,12 +562,15 @@ class Runner
         $tasks = array_values(array_filter(array_map([Queue::class, 'get'], $ids)));
         $done = [];
         $started = microtime(true);
+        // The handler logs its own reason for each task, the lines before this one
+        $reason = 'see the lines above for why';
 
         if (isset(self::$handlers[$type])) {
             try {
                 $done = (array) call_user_func(self::$handlers[$type][0], $tasks);
             } catch (\Throwable $e) {
                 $berq_log->error("Queue $type tasks failed: {$e->getMessage()}");
+                $reason = $e->getMessage();
             }
         }
 
@@ -554,12 +580,7 @@ class Runner
                 Queue::complete($task['id']);
                 $finished[] = $task;
             } else {
-                Queue::release($task['id']);
-
-                $item = Queue::get($task['id']);
-                if (!empty($item) && $item['status'] === 'failed') {
-                    self::log(sprintf('gave up on %s %s after %d attempts, Retry starts it again', $type, $task['url'], Queue::MAX_ATTEMPTS), 'warning');
-                }
+                self::release_task($task['id'], $reason);
             }
         }
 
@@ -603,14 +624,9 @@ class Runner
             Queue::complete($this->item['id']);
             self::log(sprintf('skipped %s, the page answered HTTP %d%s, nothing to cache', $this->item['url'], $status, self::redirect_target()));
         } else {
-            self::log(sprintf('could not optimize %s: %s, after %.1f s, %d MB memory', $this->item['url'], self::failure_reason(), $took, $memory), 'warning');
-            Queue::release($this->item['id']);
-
-            $item = Queue::get($this->item['id']);
-            if (!empty($item) && $item['status'] === 'failed') {
-                bwp_log_recently_optimized_page($item['url'], 'failed');
-                self::log(sprintf('gave up on %s after %d attempts, Retry starts it again', $item['url'], Queue::MAX_ATTEMPTS), 'warning');
-            }
+            $reason = self::failure_reason();
+            self::log(sprintf('could not optimize %s: %s, after %.1f s, %d MB memory', $this->item['url'], $reason, $took, $memory), 'warning');
+            self::release_task($this->item['id'], $reason);
         }
 
         self::unlock();
@@ -715,9 +731,12 @@ class Runner
      */
     function watchdog()
     {
-        $stuck = Queue::release_stuck(self::LOCK_TIMEOUT);
-        if ($stuck > 0) {
-            self::log("check found $stuck task(s) stuck in processing over " . self::LOCK_TIMEOUT . ' s, sent back', 'warning');
+        $stuck = Queue::stuck(self::LOCK_TIMEOUT);
+        if (!empty($stuck)) {
+            self::log('check found ' . count($stuck) . ' task(s) stuck in processing over ' . self::LOCK_TIMEOUT . ' s, sent back', 'warning');
+        }
+        foreach ($stuck as $id) {
+            self::release_task($id, sprintf('it was still processing after %d s. The server may have stopped PHP for its time or memory limit', self::LOCK_TIMEOUT));
         }
 
         // The queue's state each check while there's work, so a stall shows when it began

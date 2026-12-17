@@ -225,6 +225,20 @@ class Queue
     }
 
     /**
+     * Ids of the tasks in processing longer than $timeout. Their request died.
+     */
+    static function stuck($timeout)
+    {
+        global $wpdb;
+        $table = self::table();
+
+        return array_map('intval', $wpdb->get_col($wpdb->prepare(
+            "SELECT id FROM $table WHERE status = 'processing' AND started_at < %d",
+            time() - $timeout
+        )));
+    }
+
+    /**
      * Pages stuck in processing longer than $timeout crashed, send them back.
      */
     static function release_stuck($timeout)

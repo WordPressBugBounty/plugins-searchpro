@@ -4,6 +4,19 @@ Every BerqWP release, newest first. The latest release is also on the plugin pag
 
 [New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug, [Security] a security fix.
 
+= 5.0.4 =
+
+* [Security] Lazy Load Iframes restored every video placeholder it found in a page, including one an author typed into a post, so an author could run scripts for visitors. BerqWP now only restores the placeholders it made itself. Reported through Wordfence.
+* [Security] A specially crafted address could read, write or delete a cached page file outside the BerqWP cache folder. Cache paths are cleaned properly now. Reported through Wordfence.
+* [Change] After an update, BerqWP flushes the cache once, so every page is rebuilt with the new version.
+* [Bug] Links on cached pages could keep the ?berqwp_queue code, like the TranslatePress language switcher. BerqWP removes it before caching now.
+* [Bug] With Hide My WP Ghost, pages were optimized with its hidden paths, so Remove Unused CSS couldn't read the CSS. Pages are optimized with the real paths now.
+* [Bug] A tracking pixel or another body tag pasted into the page head could make cached pages lose their layout. The layout stays now.
+* [Bug] The LeadConnector chat never showed when BerqWP served its script from your site. It loads from its own server now.
+* [Enhancement] Failed pages in Recently Optimized show why they failed, and the BerqWP log says which task failed and why.
+* [Enhancement] After you change the optimization mode, the dashboard shows the pages being rebuilt without a reload.
+* [Change] BerqWP no longer logs slow outgoing requests. Slow page loads are still logged.
+
 = 5.0.3 =
 
 * [Security] A visitor could replace the cached copy of a page while BerqWP was caching it, using the cache queue's link. Only BerqWP's own request can cache a page now, and only for that page. Thanks to [kta1kri](https://github.com/kta1kri) for reporting it.

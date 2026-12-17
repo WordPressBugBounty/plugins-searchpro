@@ -176,6 +176,11 @@
                     notify(data.message);
                 }
 
+                if (data.stats) {
+                    renderStats(data.stats);
+                    poll();
+                }
+
                 const view = views[current];
                 if (view && view.dataset.parent && current !== 'recent') {
                     go(view.dataset.parent);
@@ -372,6 +377,9 @@
             const kind = row.status === 'failed' ? 'fail' : row.status === 'running' ? 'run' : 'done';
             state.appendChild(el('span', 'bwp-dot is-' + kind));
             state.appendChild(document.createTextNode(i18n.status[row.status]));
+            if (row.reason) {
+                state.title = row.reason;
+            }
 
             const when = el('span', '', row.when);
             when.setAttribute('role', 'cell');

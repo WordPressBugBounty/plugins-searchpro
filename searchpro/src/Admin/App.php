@@ -376,6 +376,7 @@ class App
                 'url' => $url,
                 'path' => $path === '' ? '/' : $path,
                 'status' => ($entry['status'] ?? 'optimized') === 'failed' ? 'failed' : 'optimized',
+                'reason' => (string) ($entry['reason'] ?? ''),
                 'time' => (int) $time,
                 'when' => self::ago((int) $time, $now),
             ];

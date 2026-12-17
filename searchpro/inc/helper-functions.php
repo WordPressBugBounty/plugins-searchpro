@@ -2455,7 +2455,7 @@ function berqwp_render_toggle($name, $checked) {
 <?php
 }
 
-function bwp_log_recently_optimized_page($page_url, $status = 'optimized')
+function bwp_log_recently_optimized_page($page_url, $status = 'optimized', $reason = '')
 {
     if (empty($page_url)) return;
 
@@ -2476,6 +2476,8 @@ function bwp_log_recently_optimized_page($page_url, $status = 'optimized')
         'cached_at' => current_time('Y-m-d H:i:s'),
         'time'      => time(),
         'status'    => $status === 'failed' ? 'failed' : 'optimized',
+        // Why a failed page failed, shown when hovering its status
+        'reason'    => $status === 'failed' ? (string) $reason : '',
     ]);
 
     if (count($log) > 200) {

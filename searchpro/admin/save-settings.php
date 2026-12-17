@@ -471,6 +471,8 @@ if (isset($_POST['berqwp_save_nonce'])) {
         wp_send_json_success([
             'message' => __('Changes saved.', 'searchpro'),
             'flush' => (bool) get_option('bwp_require_flush_cache'),
+            // A new mode flushes the cache, so the dashboard shows the rebuild without a reload
+            'stats' => \BerqWP\Admin\App::stats(),
         ]);
     }
 

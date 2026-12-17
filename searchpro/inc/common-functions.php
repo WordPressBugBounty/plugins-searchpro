@@ -138,15 +138,17 @@ function bwp_build_cache_path($url) {
         $path = '/';
     }
 
-    // sanitize host
+    // sanitize host. The Host header is sent by the visitor, so ".." is removed here too.
     $host = preg_replace('#[^a-zA-Z0-9\.\-]#', '', $host);
+    $host = preg_replace('#\.\.+#', '', $host);
 
     // Normalize percent-encoded chars to raw UTF-8, then strip only chars that
     // are unsafe on filesystems (null bytes, path traversal sequences).
+    // ".." goes last: removing "<>" from ".<>." would otherwise leave a new "..".
     $path = urldecode($path);
     $path = str_replace("\0", '', $path);
-    $path = preg_replace('#\.\.+#', '', $path);
     $path = preg_replace('#[<>:"\\\\|?*]#', '', $path);
+    $path = preg_replace('#\.\.+#', '', $path);
 
     if ($query === '') {
         return $path === '/' ? $host : $host . $path;
@@ -411,6 +413,12 @@ function bwp_crawler_ready_html($html)
         }
 
         return $tag;
+    }, $html);
+
+    // Images measured before they load (Premium's Fluid images) start as a placeholder
+    $html = preg_replace_callback('/<img\b[^>]*\sdata-berqwp-fluid=("[^"]*"|\'[^\']*\')[^>]*>/i', function ($m) {
+        $tag = preg_replace('/\s(?:src|onload)=("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $m[0]);
+        return str_replace(' data-berqwp-fluid=' . $m[1], ' src=' . $m[1], $tag);
     }, $html);
 
     return preg_replace_callback('/<[a-z][a-z0-9-]*\b[^>]*\sdata-berqwpbg=("[^"]*"|\'[^\']*\')[^>]*>/i', function ($m) {

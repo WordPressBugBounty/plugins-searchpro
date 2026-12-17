@@ -34,6 +34,8 @@ Rules::add('self_host_skip', [
     'plausible.io',
     'cloud.umami.is',
     'usefathom.com',
+    // LeadConnector (GoHighLevel) chat loads chat-widget/chat-widget.esm.js next to its loader
+    'leadconnectorhq.com',
 ]);
 
 // The exclude pickers' Services: keyword in the script or stylesheet => name

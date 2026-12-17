@@ -15,6 +15,10 @@ class PageOptimizer {
     public $settings = null;
     public $early_head_html = '';
 
+    // Marks the lazy iframe wrappers this optimizer made. The script only restores wrappers with
+    // this key, so a berqwp-lazy-youtube div typed into a post can't put its own HTML in the page.
+    public $iframe_key = '';
+
     // How far this request's page got, for the queue log: '' (never started), 'started',
     // 'empty' (the buffer was empty) or 'done' (it was optimized)
     public static $buffer_state = '';
@@ -26,6 +30,7 @@ class PageOptimizer {
     function __construct($settings = null) {
 
         $this->settings = $settings ?? berqwp_get_page_params(home_url());
+        $this->iframe_key = 'k' . bin2hex(random_bytes(8));
 
         add_filter('berqwp_photon_before_closing_body', [$this, 'img_lazy_load_js']);
         add_filter('berqwp_photon_before_closing_body', [$this, 'video_lazy_load_js']);
@@ -243,7 +248,7 @@ class PageOptimizer {
                     });
                 }, options);
 
-                    let yt_em = document.querySelectorAll('.berqwp-lazy-youtube');
+                    let yt_em = document.querySelectorAll('.berqwp-lazy-youtube[data-berqwp-key={$this->iframe_key}]');
                     yt_em.forEach(function (item) {
                         bwp_iframe_observer.observe(item);
                     });
@@ -1315,7 +1320,7 @@ HTML;
                 $element->removeAttribute('data-src');
             }
 
-            $element->outertext = '<div class="berqwp-lazy-youtube" data-embed="' . esc_attr($element->outertext) . '"></div>';
+            $element->outertext = '<div class="berqwp-lazy-youtube" data-embed="' . esc_attr($element->outertext) . '" data-berqwp-key="' . $this->iframe_key . '"></div>';
         }
 
         return (string) $dom;
@@ -1382,7 +1387,8 @@ HTML;
      * parser close <head> and open its own <body> there. It then drops the page's real <body>
      * tag with its classes, and themes like Divi lose their layout. Browsers copy those
      * attributes over. This parses such a page once and does the same, so every later step sees
-     * the real <body>. Pages without stray text are left as they are.
+     * the real <body>. Body tags in <head> do the same, like a tracking <img> pixel pasted into
+     * the header (ard-cosmetics.com lost its WooCommerce classes). Clean pages are left as they are.
      */
     static function fix_stray_head_text($html) {
         $start = stripos($html, '<head');
@@ -1392,11 +1398,12 @@ HTML;
             return $html;
         }
 
-        // What's left of <head> without its tags and the elements that hold text, like <title>
+        // What's left of <head> without the tags that belong there and the elements that hold text, like <title>
         $head = substr($html, $start, $end - $start);
         $head = preg_replace('#<(script|style|title|noscript|template|textarea)\b.*?</\1\s*>|<!--.*?-->#is', '', $head);
+        $head = preg_replace('#<(head|meta|link|base)\b[^>]*>#i', '', $head);
 
-        if (trim(html_entity_decode(strip_tags($head))) === '') {
+        if (trim(html_entity_decode($head)) === '') {
             return $html;
         }
 
@@ -1405,6 +1412,23 @@ HTML;
         $bare = stripos($parsed, '<body>');
 
         return $bare === false ? $parsed : substr_replace($parsed, $tag[0], $bare, strlen('<body>'));
+    }
+
+    /**
+     * The queue renders each page at its address with ?berqwp_queue=<token>. Plugins that print
+     * the current address, like TranslatePress's language switcher, copy the token into links,
+     * and those would be cached (ard-cosmetics.com). This takes it out of the page again.
+     */
+    static function strip_queue_token($html) {
+        if (stripos($html, 'berqwp_queue') === false) {
+            return $html;
+        }
+
+        // "?berqwp_queue=x&a=1" becomes "?a=1"
+        $html = preg_replace('#(\?|%3F)berqwp_queue(?:=|%3D)[A-Za-z0-9]+(?:&amp;|&\#0?38;|&|%26)#i', '$1', $html);
+
+        // What's left, "?berqwp_queue=x" and "&berqwp_queue=x", is removed
+        return preg_replace('#(?:\?|&amp;|&\#0?38;|&|%3F|%26)berqwp_queue(?:=|%3D)[A-Za-z0-9]+#i', '', $html);
     }
 
     function buffer_end($buffer) {
@@ -1418,6 +1442,7 @@ HTML;
         // Plugins that finish the page in their own output buffer, which closes after this one,
         // finish it here first, like Smart Slider adding its scripts
         $buffer = apply_filters('berqwp_page_buffer', $buffer);
+        $buffer = self::strip_queue_token( $buffer );
 
         // Small scripts integrations add at the end of the page, like Astra's mobile header class
         $script = "<script defer>function isMobileDevice() { return /Mobi|Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent); }\n"
