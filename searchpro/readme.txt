@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 5.0.5
+Stable tag: 5.0.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.6 =
+Fixes translated pages being cached in the original language with TranslatePress.
+
 = 5.0.5 =
 Security fixes for Lazy Load Images and two old dashboard requests. Recommended for everyone on 5.0.
 
@@ -306,6 +309,10 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.6 =
+
+* [Bug] With TranslatePress, translated pages were cached in the original language. BerqWP now stores each page after TranslatePress has translated it.
 
 = 5.0.5 =
 

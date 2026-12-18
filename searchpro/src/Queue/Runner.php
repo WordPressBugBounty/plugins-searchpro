@@ -75,6 +75,8 @@ class Runner
 
         if (isset($_GET[self::PARAM])) {
             add_action('init', [$this, 'start_worker']);
+            // Before plugins open their buffers on init, see PageOptimizer::open_outer_buffer()
+            add_action('plugins_loaded', [\BerqWP\Optimizer\PageOptimizer::class, 'open_outer_buffer'], PHP_INT_MIN);
         }
     }
 

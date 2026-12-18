@@ -23,6 +23,10 @@ class PageOptimizer {
     // 'empty' (the buffer was empty) or 'done' (it was optimized)
     public static $buffer_state = '';
 
+    // Is the buffer from open_outer_buffer() open, and the optimizer it hands the page to
+    private static $outer = false;
+    private static $current = null;
+
     /**
      * @param array|null $settings The optimization settings. Loaded from WordPress when not given,
      *                             tests pass their own.
@@ -66,36 +70,57 @@ class PageOptimizer {
         return '';
     }
 
+    /**
+     * On the queue's requests the buffer opens at plugins_loaded, before other plugins open theirs.
+     * Buffers end innermost first, so BerqWP gets the page last, after plugins that change the whole
+     * page in their own buffer. Opened later, it cached TranslatePress pages before they were
+     * translated, in the source language and with its #!trpst# markers in titles.
+     * It passes the page through untouched unless buffer_start() picks this page to optimize.
+     */
+    static function open_outer_buffer() {
+        self::$outer = true;
+        ob_start(function ($buffer) {
+            return self::$current ? self::$current->finish_buffer($buffer) : $buffer;
+        });
+    }
+
     function buffer_start() {
         self::$buffer_state = 'started';
 
-        ob_start(function ($buffer) {
-            // The queue's request has to stay open until the worker's work after the page is done.
-            // With a Content-Length the caller hangs up as soon as it has the bytes, and servers
-            // like LiteSpeed then stop PHP before the queue is updated.
-            if (isset($_GET[\BerqWP\Queue\Runner::PARAM]) && !headers_sent()) {
-                header_remove('Content-Length');
-            }
+        if (self::$outer) {
+            self::$current = $this;
+            return;
+        }
 
-            // Files a plugin sends instead of a page, like a vCard or a PDF, are left as they are
-            $type = self::content_type();
-            if ($type !== '' && stripos($type, 'text/html') === false) {
-                self::$buffer_state = 'not html: ' . $type;
-                return $buffer;
-            }
+        ob_start([$this, 'finish_buffer']);
+    }
 
-            self::$buffer_state = $buffer === '' ? 'empty' : 'done';
+    function finish_buffer($buffer) {
+        // The queue's request has to stay open until the worker's work after the page is done.
+        // With a Content-Length the caller hangs up as soon as it has the bytes, and servers
+        // like LiteSpeed then stop PHP before the queue is updated.
+        if (isset($_GET[\BerqWP\Queue\Runner::PARAM]) && !headers_sent()) {
+            header_remove('Content-Length');
+        }
 
-            // An error inside an output buffer is fatal and would also stop the queue's shutdown work,
-            // so a failed optimization serves the original page instead
-            try {
-                return $this->buffer_end($buffer);
-            } catch (\Throwable $e) {
-                global $berq_log;
-                $berq_log->error("Optimization failed for {$this->page_url}: {$e->getMessage()}");
-                return $buffer;
-            }
-        });
+        // Files a plugin sends instead of a page, like a vCard or a PDF, are left as they are
+        $type = self::content_type();
+        if ($type !== '' && stripos($type, 'text/html') === false) {
+            self::$buffer_state = 'not html: ' . $type;
+            return $buffer;
+        }
+
+        self::$buffer_state = $buffer === '' ? 'empty' : 'done';
+
+        // An error inside an output buffer is fatal and would also stop the queue's shutdown work,
+        // so a failed optimization serves the original page instead
+        try {
+            return $this->buffer_end($buffer);
+        } catch (\Throwable $e) {
+            global $berq_log;
+            $berq_log->error("Optimization failed for {$this->page_url}: {$e->getMessage()}");
+            return $buffer;
+        }
     }
 
     /**
