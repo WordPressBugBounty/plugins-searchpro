@@ -4,6 +4,14 @@ Every BerqWP release, newest first. The latest release is also on the plugin pag
 
 [New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug, [Security] a security fix.
 
+= 5.0.7 =
+
+* [Security] Authors and Contributors could flush the cache, warm it up or purge pages from the admin bar. These actions now need the Editor role or higher.
+* [Security] On Multisite, a site admin could flush the cache of every site in the network and change the license the whole network shares. Only network admins can do that now.
+* [Security] A specially crafted visit could make your site send a request to another address. BerqWP now only builds the cache for pages on your site's own addresses.
+* [Security] Refreshing the license and deactivating conflicting plugins now check that the user is allowed to do it.
+* [Bug] On some hosts, like SiteGround, cached pages could stay in the cache queue for minutes and end up marked Failed. They are marked done as soon as they are cached now.
+
 = 5.0.6 =
 
 * [Bug] With TranslatePress, translated pages were cached in the original language. BerqWP now stores each page after TranslatePress has translated it.

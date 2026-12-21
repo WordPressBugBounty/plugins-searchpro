@@ -782,6 +782,41 @@ class PageCache
     }
 
     /**
+     * Is $url on a host and port this site answers on? Its home and site address, the
+     * language domains of WPML and Polylang (they change home_url() for the visited
+     * language) and translation addresses. With or without www.
+     */
+    static function is_own_address($url) {
+        $address = function ($url) {
+            $parts = wp_parse_url((string) $url);
+            if (empty($parts['host'])) {
+                return '';
+            }
+            $port = $parts['port'] ?? '';
+            if (($port === 80 && ($parts['scheme'] ?? '') === 'http') || ($port === 443 && ($parts['scheme'] ?? '') === 'https')) {
+                $port = '';
+            }
+
+            return preg_replace('/^www\./', '', strtolower($parts['host'])) . ($port !== '' ? ':' . $port : '');
+        };
+
+        $own = array_merge(
+            [home_url('/'), site_url('/'), get_option('home'), berqwp_home_url()],
+            (array) apply_filters('berqwp_page_translation_urls', [], home_url('/'))
+        );
+
+        $wanted = $address($url);
+
+        foreach ($own as $own_url) {
+            if ($wanted !== '' && $address($own_url) === $wanted) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * An admin looking at the optimized pages in sandbox mode, with ?berqwp. They get the
      * cached page visitors would get, without the admin bar. Visitors still get pages
      * without optimization, see bypass_cache().
@@ -1046,6 +1081,12 @@ class PageCache
         }
 
         self::miss_cache_headers();
+
+        // The address comes from the request's Host header. The queue requests it from the
+        // server, so another host would have the server request any address an attacker sends.
+        if (!self::is_own_address($page_url)) {
+            return;
+        }
 
         self::purge_page($page_url);
 

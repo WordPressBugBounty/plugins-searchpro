@@ -325,7 +325,7 @@ class Plugin
         }
 
         // Deactivate conflicting plugins
-        if (is_admin() && isset($_POST['berqwp_plugins_deactivate']) && wp_verify_nonce($_POST['berqwp_plugins_deactivate'], 'berqwp_plugins_deactivate')) {
+        if (is_admin() && current_user_can('activate_plugins') && isset($_POST['berqwp_plugins_deactivate']) && wp_verify_nonce($_POST['berqwp_plugins_deactivate'], 'berqwp_plugins_deactivate')) {
             // Admin functions, WordPress loads them after init
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
 

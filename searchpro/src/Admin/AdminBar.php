@@ -42,10 +42,25 @@ class AdminBar
         return self::$instance;
     }
 
+    /**
+     * Editors and admins flush the cache from the admin bar. Authors and Contributors don't,
+     * the nonces in the menu were the only check before.
+     */
+    static function can_flush()
+    {
+        return current_user_can('edit_others_posts');
+    }
+
+    // Flushing every site of a network is for network admins, a site's own users flush their site
+    static function can_flush_network()
+    {
+        return is_multisite() && current_user_can('manage_network_options');
+    }
+
     function add_admin_bar_menu()
     {
 
-        if (!current_user_can('edit_posts')) {
+        if (!self::can_flush()) {
             return;
         }
 
@@ -71,7 +86,7 @@ class AdminBar
                 'parent' => 'berqWP',
                 // ID of the parent menu item
                 'id' => 'flush-cache',
-                'title' => is_multisite() ? 'Flush all sites' : 'Flush cache',
+                'title' => self::can_flush_network() ? 'Flush all sites' : 'Flush cache',
                 'href' => wp_nonce_url(admin_url('admin-post.php?action=clear_cache'), 'clear_cache_action'),
                 'meta' => array(
                     'class' => 'clear-cache-link',
@@ -93,7 +108,7 @@ class AdminBar
             )
         );
 
-        if (is_multisite()) {
+        if (self::can_flush_network()) {
             $wp_admin_bar->add_menu(array(
                 'id' => 'berqwp-network-sites',
                 'parent' => 'berqWP',
@@ -149,10 +164,10 @@ class AdminBar
     function handle_clear_cache_action()
     {
         // Check if the user has the necessary nonce and the action matches
-        if (isset($_GET['action']) && $_GET['action'] === 'clear_cache' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'clear_cache_action')) {
+        if (self::can_flush() && isset($_GET['action']) && $_GET['action'] === 'clear_cache' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'clear_cache_action')) {
 
             $cache = PageCache::getInstance();
-            $cache->delete_cache_files(is_multisite()); // If is multisite flush all sites
+            $cache->delete_cache_files(self::can_flush_network()); // Every site, for a network admin
 
             if (function_exists('wp_cache_flush')) {
                 wp_cache_flush(); // Clear the entire object cache.
@@ -171,7 +186,7 @@ class AdminBar
     function handle_warmup_cache_action()
     {
         // Check if the user has the necessary nonce and the action matches
-        if (isset($_GET['action']) && $_GET['action'] === 'warmup_cache' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'warmup_cache_action')) {
+        if (self::can_flush() && isset($_GET['action']) && $_GET['action'] === 'warmup_cache' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'warmup_cache_action')) {
 
             // trigger cache warmup
             do_action('berqwp_cache_warmup');
@@ -187,7 +202,7 @@ class AdminBar
     function handle_purge_page_action()
     {
         // Check if the user has the necessary nonce and the action matches
-        if (isset($_GET['action']) && $_GET['action'] === 'berq_purge_page' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'berq_purge_page_action')) {
+        if (self::can_flush() && isset($_GET['action']) && $_GET['action'] === 'berq_purge_page' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'berq_purge_page_action')) {
 
             $page_url = esc_url_raw(wp_unslash($_GET['uri'] ?? ''));
 
@@ -206,7 +221,7 @@ class AdminBar
     function handle_request_cache_action()
     {
         // Check if the user has the necessary nonce and the action matches
-        if (isset($_GET['action']) && $_GET['action'] === 'berq_request_cache' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'berq_request_cache_action')) {
+        if (self::can_flush() && isset($_GET['action']) && $_GET['action'] === 'berq_request_cache' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'berq_request_cache_action')) {
 
             $page_url = esc_url_raw(wp_unslash($_GET['uri'] ?? ''));
             $slug = bwp_url_into_path($page_url);
@@ -227,7 +242,7 @@ class AdminBar
     function handle_berq_flush_site_action()
     {
         // Check if the user has the necessary nonce and the action matches
-        if (isset($_GET['action']) && isset($_GET['site_id']) && $_GET['action'] === 'berq_flush_site' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'berq_flush_site_action')) {
+        if (self::can_flush_network() && isset($_GET['action']) && isset($_GET['site_id']) && $_GET['action'] === 'berq_flush_site' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'berq_flush_site_action')) {
 
             $site_id = (int) sanitize_text_field($_GET['site_id']);
             $cache = PageCache::getInstance();

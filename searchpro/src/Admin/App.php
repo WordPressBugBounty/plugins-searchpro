@@ -72,6 +72,24 @@ class App
         require optifer_PATH . 'admin/save-settings.php';
     }
 
+    /**
+     * Change the license. On a network every site shares one license, so only a network admin
+     * changes it. A site's own admin could otherwise turn Premium off for every site.
+     */
+    static function can_change_license()
+    {
+        return current_user_can('manage_options') && (!is_multisite() || current_user_can('manage_network_options'));
+    }
+
+    private function verify_license()
+    {
+        $this->verify();
+
+        if (!self::can_change_license()) {
+            wp_send_json_error(['message' => __('Your network admin manages the license for every site.', 'searchpro')], 403);
+        }
+    }
+
     private function verify_network()
     {
         check_ajax_referer(self::NONCE, 'nonce');
@@ -128,7 +146,8 @@ class App
     {
         $this->verify();
 
-        PageCache::getInstance()->delete_cache_files(is_multisite());
+        // Every site only for a network admin, a site's own admin flushes their site
+        PageCache::getInstance()->delete_cache_files(AdminBar::can_flush_network());
 
         if (function_exists('wp_cache_flush')) {
             wp_cache_flush();
@@ -160,7 +179,7 @@ class App
      */
     function ajax_license_activate()
     {
-        $this->verify();
+        $this->verify_license();
 
         $key = sanitize_text_field(wp_unslash($_POST['key'] ?? ''));
         if ($key === '') {
@@ -189,7 +208,7 @@ class App
      */
     function ajax_license_refresh()
     {
-        $this->verify();
+        $this->verify_license();
 
         $was_valid = \BerqWP\License::is_valid();
         $answer = \BerqWP\License::refresh();
@@ -229,7 +248,7 @@ class App
      */
     function ajax_license_deactivate()
     {
-        $this->verify();
+        $this->verify_license();
 
         \BerqWP\License::deactivate();
         update_option('bwp_require_flush_cache', 1);

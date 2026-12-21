@@ -221,7 +221,7 @@ class AdminPanel {
     function handle_refresh_license_action()
     {
         // Check if the user has the necessary nonce and the action matches
-        if (isset($_GET['action']) && $_GET['action'] === 'bwp_refresh_license' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'bwp_refresh_license_action')) {
+        if (current_user_can('manage_options') && isset($_GET['action']) && $_GET['action'] === 'bwp_refresh_license' && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'] ?? '')), 'bwp_refresh_license_action')) {
 
             // $transient_key = 'berq_lic_response_cache';
             // $expire_transient_key = 'berq_lic_cache_expire';

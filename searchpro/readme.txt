@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 5.0.6
+Stable tag: 5.0.7
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.7 =
+Security fixes for cache permissions, Multisite and the cache queue, plus a fix for pages stuck in the queue on some hosts. Recommended for everyone on 5.0.
+
 = 5.0.6 =
 Fixes translated pages being cached in the original language with TranslatePress.
 
@@ -309,6 +312,14 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.7 =
+
+* [Security] Authors and Contributors could flush the cache, warm it up or purge pages from the admin bar. These actions now need the Editor role or higher.
+* [Security] On Multisite, a site admin could flush the cache of every site in the network and change the license the whole network shares. Only network admins can do that now.
+* [Security] A specially crafted visit could make your site send a request to another address. BerqWP now only builds the cache for pages on your site's own addresses.
+* [Security] Refreshing the license and deactivating conflicting plugins now check that the user is allowed to do it.
+* [Bug] On some hosts, like SiteGround, cached pages could stay in the cache queue for minutes and end up marked Failed. They are marked done as soon as they are cached now.
 
 = 5.0.6 =
 

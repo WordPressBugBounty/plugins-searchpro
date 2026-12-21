@@ -530,8 +530,9 @@ class Runner
         $this->item = $item;
         add_action('berqwp_stored_page_cache', [$this, 'page_stored']);
 
-        // Output buffers are flushed at shutdown priority 1, so the page is stored by now
-        add_action('shutdown', [$this, 'finish_worker'], 20);
+        // Right after WordPress flushes the output buffers at shutdown priority 1, where the page
+        // is stored. Added later, so it runs after the flush, before other plugins' shutdown work.
+        add_action('shutdown', [$this, 'finish_worker'], 1);
     }
 
     /**
@@ -595,22 +596,38 @@ class Runner
         self::dispatch();
     }
 
+    /**
+     * The page is stored, so its task is done right away. This runs before the page is sent,
+     * so another plugin that ends the request at shutdown can't leave it stuck in processing
+     * until the watchdog gives up on it. Only database work here, it runs inside the output
+     * buffer, where starting the next page isn't safe. finish_worker() starts it.
+     */
     function page_stored()
     {
+        if ($this->stored) {
+            return;
+        }
         $this->stored = true;
+
+        Queue::complete($this->item['id']);
+        self::log(sprintf('optimized %s in %.1f s, %d MB memory', $this->item['url'], microtime(true) - $this->started, round(memory_get_peak_usage(true) / 1048576)));
+        self::unlock();
     }
 
     function finish_worker()
     {
+        // Already done in page_stored(). The lock may be a newer run's by now, so it's left alone.
+        if ($this->stored) {
+            self::dispatch();
+            return;
+        }
+
         $took = microtime(true) - $this->started;
         $memory = round(memory_get_peak_usage(true) / 1048576);
 
         $status = (int) http_response_code();
 
-        if ($this->stored) {
-            Queue::complete($this->item['id']);
-            self::log(sprintf('optimized %s in %.1f s, %d MB memory', $this->item['url'], $took, $memory));
-        } elseif (strpos(\BerqWP\Optimizer\PageOptimizer::$buffer_state, 'not html') === 0) {
+        if (strpos(\BerqWP\Optimizer\PageOptimizer::$buffer_state, 'not html') === 0) {
             // A file, not a page. Trying again gives the same file.
             Queue::complete($this->item['id']);
             self::log(sprintf('skipped %s, it answered with a file (%s), not a web page', $this->item['url'], substr(\BerqWP\Optimizer\PageOptimizer::$buffer_state, 10)));
