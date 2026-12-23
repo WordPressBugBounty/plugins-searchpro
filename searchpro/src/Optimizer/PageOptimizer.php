@@ -1303,6 +1303,11 @@ HTML;
                     $element->setAttribute('src', $element->src . "&mute=1");
                 }
 
+                    // Escaped twice: for the link's href, and because srcdoc is itself an attribute the
+                    // browser decodes first. Once would let a quote in the address add attributes.
+                    $link = html_entity_decode($element->src, ENT_QUOTES | ENT_HTML5);
+                    $link = htmlspecialchars(htmlspecialchars($link, ENT_QUOTES), ENT_QUOTES);
+
                     // Generate lazy-load HTML content for srcdoc
                     $srcdocContent = <<<HTML
             <style>
@@ -1316,7 +1321,7 @@ HTML;
                     cursor: pointer;
                 }
             </style>
-            <a href='{$element->src}' style='position: absolute; width: 100%; height: 100%; background: url({$thumbnailUrl}) no-repeat center center; background-size: cover;'>
+            <a href='{$link}' style='position: absolute; width: 100%; height: 100%; background: url({$thumbnailUrl}) no-repeat center center; background-size: cover;'>
                 <picture>
                     <source srcset='{$highresthumbnailUrl}' media='(min-width: 999px)'>
                     <img src='{$thumbnailUrl}' style='position: absolute; width: 100%; height: 100%;object-fit: cover;'>
@@ -1347,7 +1352,9 @@ HTML;
                 $element->removeAttribute('data-src');
             }
 
-            $element->outertext = '<div class="berqwp-lazy-youtube" data-embed="' . esc_attr($element->outertext) . '" data-berqwp-key="' . $this->iframe_key . '"></div>';
+            // Not esc_attr(): it leaves an existing &quot; as it is, so a quote inside the iframe's title
+            // would come back as a real one and could add an onload (Patchstack report, stored XSS)
+            $element->outertext = '<div class="berqwp-lazy-youtube" data-embed="' . htmlspecialchars($element->outertext, ENT_QUOTES, 'UTF-8') . '" data-berqwp-key="' . $this->iframe_key . '"></div>';
         }
 
         return (string) $dom;

@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 5.0.7
+Stable tag: 5.0.8
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.8 =
+Security fix for Lazy Load Iframes. Recommended for everyone on 5.0.
+
 = 5.0.7 =
 Security fixes for cache permissions, Multisite and the cache queue, plus a fix for pages stuck in the queue on some hosts. Recommended for everyone on 5.0.
 
@@ -312,6 +315,10 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.8 =
+
+* [Security] With Lazy Load Iframes on, a specially crafted post title or video address could run a script for visitors. Reported through Patchstack.
 
 = 5.0.7 =
 

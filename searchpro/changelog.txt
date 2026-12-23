@@ -4,6 +4,10 @@ Every BerqWP release, newest first. The latest release is also on the plugin pag
 
 [New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug, [Security] a security fix.
 
+= 5.0.8 =
+
+* [Security] With Lazy Load Iframes on, a specially crafted post title or video address could run a script for visitors. Reported through Patchstack.
+
 = 5.0.7 =
 
 * [Security] Authors and Contributors could flush the cache, warm it up or purge pages from the admin bar. These actions now need the Editor role or higher.
