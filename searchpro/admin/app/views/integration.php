@@ -76,5 +76,8 @@ berqwp_ui_view_start('integration', __('Integration', 'searchpro'), 'integration
 berqwp_ui_view_end([
     __('Cloudflare setup', 'searchpro') => \BerqWP\License::site('help-center/cloudflare-edge-cache/'),
     __('Hosting provider compatibility', 'searchpro') => \BerqWP\License::site('help-center/hosting-provider-compatibility/'),
+    __('Redis Object Cache', 'searchpro') => \BerqWP\License::site('help-center/redis-object-cache-compatibility/'),
+    __('WP-CLI commands', 'searchpro') => \BerqWP\License::site('help-center/wp-cli-commands/'),
+    __('Cache API for developers', 'searchpro') => \BerqWP\License::site('help-center/cache-api-developer-reference/'),
     __('Help center', 'searchpro') => \BerqWP\License::site('help-center/'),
 ], false);

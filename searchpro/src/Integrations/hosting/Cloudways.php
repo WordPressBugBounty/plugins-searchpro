@@ -17,7 +17,7 @@ class Cloudways {
         if (empty($slug)) {
             $slug = '/';
         }
-        $page_url = home_url($slug);
+        $page_url = \BerqWP\Cache\PageCache::page_address($slug);
         $this->flush_cloudways_varnish($page_url);
     }
 

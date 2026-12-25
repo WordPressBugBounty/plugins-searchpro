@@ -41,7 +41,7 @@ class Nginx {
             $slug = '/';
         }
 
-        ReverseProxy::purge_cache(home_url($slug));
+        ReverseProxy::purge_cache(\BerqWP\Cache\PageCache::page_address($slug));
     }
 }
 

@@ -16,7 +16,7 @@ class Siteground {
     }
 
     function flush_page_cache($slug) {
-        $page_url = home_url() . $slug;
+        $page_url = \BerqWP\Cache\PageCache::page_address($slug);
         $this->purge_siteground_url($page_url);
     }
 

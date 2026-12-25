@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 5.0.8
+Stable tag: 5.0.9
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.9 =
+Adds WPML support and fixes cache clearing on multilingual sites and Cloudflare caching for visitors with a cart.
+
 = 5.0.8 =
 Security fix for Lazy Load Iframes. Recommended for everyone on 5.0.
 
@@ -315,6 +318,16 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.9 =
+
+* [New] WPML support. Pages in every language are cached ahead of visits, and updating a page refreshes its translations too.
+* [Enhancement] With Polylang and TranslatePress, updating a page now rebuilds the cache of its translations right away instead of on their next visit.
+* [Enhancement] More help articles are linked in the Documentation sidebar of the settings pages.
+* [Bug] On sites with WPML or Polylang, an updated page could stay outdated in Cloudflare or your host's cache, because the wrong language address was cleared.
+* [Bug] With Cloudflare connected, visitors with items in their cart, a pending comment or a page password could get the page cached for everyone. They get their own page now. Connected sites update their Cloudflare rule automatically.
+* [Bug] With WPML, a WooCommerce cart, checkout or account page that wasn't set up in a language could keep that language's homepage from being cached.
+* [Bug] Custom code that skips the cache with the berqwp_bypass_cache filter could be ignored.
 
 = 5.0.8 =
 

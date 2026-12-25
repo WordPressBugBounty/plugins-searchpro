@@ -26,7 +26,7 @@ class CloudflarePageCache {
             $slug = '/';
         }
 
-        $GLOBALS['sw_cloudflare_pagecache']->objects['cache_controller']->purge_url(home_url($slug));
+        $GLOBALS['sw_cloudflare_pagecache']->objects['cache_controller']->purge_url(\BerqWP\Cache\PageCache::page_address($slug));
     }
 }
 

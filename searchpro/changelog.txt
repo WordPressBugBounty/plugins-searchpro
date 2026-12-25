@@ -4,6 +4,16 @@ Every BerqWP release, newest first. The latest release is also on the plugin pag
 
 [New] a new feature, [Enhancement] something that works better, [Change] something that works differently, [Bug] a fixed bug, [Security] a security fix.
 
+= 5.0.9 =
+
+* [New] WPML support. Pages in every language are cached ahead of visits, and updating a page refreshes its translations too.
+* [Enhancement] With Polylang and TranslatePress, updating a page now rebuilds the cache of its translations right away instead of on their next visit.
+* [Enhancement] More help articles are linked in the Documentation sidebar of the settings pages.
+* [Bug] On sites with WPML or Polylang, an updated page could stay outdated in Cloudflare or your host's cache, because the wrong language address was cleared.
+* [Bug] With Cloudflare connected, visitors with items in their cart, a pending comment or a page password could get the page cached for everyone. They get their own page now. Connected sites update their Cloudflare rule automatically.
+* [Bug] With WPML, a WooCommerce cart, checkout or account page that wasn't set up in a language could keep that language's homepage from being cached.
+* [Bug] Custom code that skips the cache with the berqwp_bypass_cache filter could be ignored.
+
 = 5.0.8 =
 
 * [Security] With Lazy Load Iframes on, a specially crafted post title or video address could run a script for visitors. Reported through Patchstack.

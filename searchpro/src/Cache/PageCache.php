@@ -365,7 +365,7 @@ class PageCache
         if (empty($slug)) {
             $slug = '/';
         }
-        $url = home_url($slug);
+        $url = self::page_address($slug);
         bwp_cf_flush_page($url, $replaced);
     }
 
@@ -491,6 +491,37 @@ class PageCache
     // True while purge_page() fires berqwp_flush_page_cache, it deletes the file itself
     private static $purging = false;
 
+    // The full address of the page being purged or stored, see page_address()
+    private static $page_url = null;
+
+    /**
+     * Fires a page's action, berqwp_flush_page_cache or berqwp_stored_page_cache, and
+     * remembers the page's full address while it runs.
+     */
+    public static function do_page_action($page_url, $action, ...$args)
+    {
+        $previous = self::$page_url;
+        self::$page_url = $page_url;
+        do_action($action, ...$args);
+        self::$page_url = $previous;
+    }
+
+    /**
+     * The full address of the page a flush or stored action is about. The actions only pass its
+     * path, and home_url() adds the current language with WPML and Polylang: a French page
+     * purged during a Spanish request became /es/fr/. When other code fires the action itself,
+     * the path is all there is.
+     */
+    public static function page_address($slug = '/')
+    {
+        if (self::$page_url === null) {
+            return home_url($slug ?: '/');
+        }
+
+        // Behind a proxy a request can look like http, caches know the page by the site's scheme
+        return preg_replace('#^https?(?=://)#i', wp_parse_url(home_url('/'), PHP_URL_SCHEME), self::$page_url);
+    }
+
     /**
      * The first thing on berqwp_flush_page_cache, so a plugin firing the action itself
      * flushes the page too, as the Cache API docs say. $slug is the page's path, like /about-us/.
@@ -516,7 +547,7 @@ class PageCache
         // is gone, delete_page_files() is skipped: it would build the address from the path,
         // which loses a translation's own domain.
         self::$purging = true;
-        do_action('berqwp_flush_page_cache', $slug);
+        self::do_page_action($page_url, 'berqwp_flush_page_cache', $slug);
         self::$purging = false;
     }
 
@@ -566,7 +597,7 @@ class PageCache
         //     $slug = '';
         // }
 
-        $page_url = home_url($slug);
+        $page_url = self::page_address($slug);
         $host = !empty($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
         ReverseProxy::purge_cache($page_url);
     }
@@ -637,13 +668,14 @@ class PageCache
             warmup_cache_by_url($post_url);
         }
 
-        $translation_urls = apply_filters('berqwp_page_translation_urls', [], $post_url);
+        $translation_urls = apply_filters('berqwp_page_translation_urls', [], $post_url, $post_id);
 
         if (!empty($translation_urls)) {
             foreach ($translation_urls as $url) {
 
                 $berq_log->info("Purging translation for $post_url");
                 self::purge_page($url);
+                warmup_cache_by_url($url);
             }
         }
 
@@ -682,7 +714,7 @@ class PageCache
 
         self::purge_page($post_url);
 
-        foreach (apply_filters('berqwp_page_translation_urls', [], $post_url) as $url) {
+        foreach (apply_filters('berqwp_page_translation_urls', [], $post_url, $post_id) as $url) {
             self::purge_page($url);
         }
 

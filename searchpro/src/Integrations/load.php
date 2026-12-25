@@ -34,6 +34,7 @@ require_once __DIR__ . '/plugin/WPForms.php';
 require_once __DIR__ . '/plugin/WPAllImport.php';
 require_once __DIR__ . '/plugin/WooJTLConnector.php';
 require_once __DIR__ . '/plugin/Polylang.php';
+require_once __DIR__ . '/plugin/WPML.php';
 require_once __DIR__ . '/plugin/YoastSEO.php';
 require_once __DIR__ . '/plugin/MetaBoxAIO.php';
 require_once __DIR__ . '/plugin/MainWPChild.php';

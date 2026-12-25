@@ -51,6 +51,7 @@ if (berqwp_is_premium()) {
 berqwp_ui_view_end([
     __('Optimization modes', 'searchpro') => \BerqWP\License::site('help-center/berqwp-optimization-modes/'),
     __('Preload cookie banner', 'searchpro') => \BerqWP\License::site('help-center/preload-cookie-banner/'),
+    __('Must Have Cookie banner', 'searchpro') => \BerqWP\License::site('help-center/preload-must-have-cookie-banner/'),
     __('Help center', 'searchpro') => \BerqWP\License::site('help-center/'),
 ]);
 

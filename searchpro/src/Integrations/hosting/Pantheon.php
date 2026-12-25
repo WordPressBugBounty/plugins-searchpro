@@ -30,7 +30,7 @@ class Pantheon {
             $slug = '/';
         }
 
-        $this->page_url = home_url() . $slug;
+        $this->page_url = \BerqWP\Cache\PageCache::page_address($slug);
 
         add_filter('pantheon_final_clean_urls', [$this, 'add_page_flush_queue']);
     }

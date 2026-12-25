@@ -44,7 +44,8 @@ class Warmup
         update_option('bwp_require_flush_cache', 0);
 
         $home_url = home_url('/');
-        $urls = [$home_url];
+        // Every language has its own homepage
+        $urls = array_merge([$home_url], apply_filters('berqwp_page_translation_urls', [], $home_url));
 
         $query = new \WP_Query([
             'post_type' => get_option('berqwp_optimize_post_types', []),
@@ -52,13 +53,15 @@ class Warmup
             'posts_per_page' => -1,
             'fields' => 'ids',
             'no_found_rows' => true,
+            // WPML limits queries to the current language with filters, this gets every language
+            'suppress_filters' => true,
         ]);
 
         foreach ($query->posts as $post_id) {
             $url = get_permalink($post_id);
             $urls[] = $url;
 
-            foreach (apply_filters('berqwp_page_translation_urls', [], $url) as $translation_url) {
+            foreach (apply_filters('berqwp_page_translation_urls', [], $url, $post_id) as $translation_url) {
                 if (bwp_can_optimize_page_url($translation_url)) {
                     $urls[] = $translation_url;
                 }

@@ -170,5 +170,7 @@ berqwp_ui_view_start('license', __('License', 'searchpro'), 'license', berqwp_is
 <?php
 berqwp_ui_view_end([
     __('Staging sites', 'searchpro') => \BerqWP\License::site('help-center/staging-site-support/'),
+    __('Multisite license', 'searchpro') => \BerqWP\License::site('help-center/bulk-activate-license-key-on-multisite-network/'),
+    __('White label', 'searchpro') => \BerqWP\License::site('help-center/whitelabel-plugin-settings-page/'),
     __('Help center', 'searchpro') => \BerqWP\License::site('help-center/'),
 ], false);

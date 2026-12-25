@@ -1518,7 +1518,7 @@ function bwp_get_sitemap()
                         }
                     }
 
-                    $translation_urls = apply_filters('berqwp_page_translation_urls', [], $url);
+                    $translation_urls = apply_filters('berqwp_page_translation_urls', [], $url, $post_id);
 
                     if (!bwp_can_optimize_page_url($url)) {
                         continue;

@@ -40,7 +40,7 @@ class WPEngine {
 
             // WpeCommon::purge_varnish_cache() does not support per-URL purge; using reverse proxy purge instead
             // WpeCommon::purge_varnish_cache();
-            ReverseProxy::purge_cache(home_url($slug));
+            ReverseProxy::purge_cache(\BerqWP\Cache\PageCache::page_address($slug));
         }
     }
 

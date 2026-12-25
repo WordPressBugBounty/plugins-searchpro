@@ -78,6 +78,8 @@ $modes = [
 <aside class="bwp-aside">
     <span class="bwp-aside-title"><?php esc_html_e('Documentation', 'searchpro'); ?></span>
     <a href="<?php echo esc_url(\BerqWP\License::site('help-center/get-started-with-berqwp/')); ?>" target="_blank" rel="noopener"><?php esc_html_e('Getting started', 'searchpro'); ?> ↗</a>
+    <a href="<?php echo esc_url(\BerqWP\License::site('help-center/sandbox-mode-and-how-to-use-it/')); ?>" target="_blank" rel="noopener"><?php esc_html_e('Sandbox mode', 'searchpro'); ?> ↗</a>
+    <a href="<?php echo esc_url(\BerqWP\License::site('help-center/admin-bar-menu-options/')); ?>" target="_blank" rel="noopener"><?php esc_html_e('Admin bar menu', 'searchpro'); ?> ↗</a>
     <a href="<?php echo esc_url(\BerqWP\License::site('help-center/')); ?>" target="_blank" rel="noopener"><?php esc_html_e('Help center', 'searchpro'); ?> ↗</a>
 </aside>
 <?php } ?>

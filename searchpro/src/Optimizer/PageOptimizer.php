@@ -1390,7 +1390,7 @@ HTML;
         file_put_contents($cache_path . '/index.html.gz', gzencode($buffer, 9));
 
 
-        do_action('berqwp_stored_page_cache', $this->page_slug, $replaced);
+        \BerqWP\Cache\PageCache::do_page_action($url, 'berqwp_stored_page_cache', $this->page_slug, $replaced);
 
         global $berq_log;
         $berq_log->info("Stored cache for $url from PageOptimizer class");

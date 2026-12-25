@@ -30,7 +30,7 @@ class NginxHelper {
             $slug = '/';
         }
 
-        do_action('rt_nginx_helper_purge_url', home_url($slug));
+        do_action('rt_nginx_helper_purge_url', \BerqWP\Cache\PageCache::page_address($slug));
     }
 }
 

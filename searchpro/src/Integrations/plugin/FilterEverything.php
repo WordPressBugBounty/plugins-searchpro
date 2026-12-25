@@ -9,9 +9,10 @@ class bFilterEverything {
         add_filter('berqwp_bypass_cache', [$this, 'bypass_cache']);
     }
 
-    function bypass_cache()
+    // $bypass is true when another plugin or the site's own code already skips the cache
+    function bypass_cache($bypass = false)
     {
-        return function_exists('flrt_is_filter_request') && flrt_is_filter_request();
+        return $bypass || (function_exists('flrt_is_filter_request') && flrt_is_filter_request());
     }
 }
 

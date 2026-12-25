@@ -27,7 +27,7 @@ class GoDaddy {
         if (empty($slug)) {
             $slug = '/';
         }
-        $this->purge_request($vip_url, 'BAN', berqwp_home_url() . $slug);
+        $this->purge_request($vip_url, 'BAN', \BerqWP\Cache\PageCache::page_address($slug));
     }
 
     private function get_vip_url(): string {

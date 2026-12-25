@@ -23,7 +23,7 @@ class LiteSpeed {
 
         @header('X-LiteSpeed-Purge: '.$slug);
 
-        $page_url = home_url() . $slug;
+        $page_url = \BerqWP\Cache\PageCache::page_address($slug);
 
         do_action( 'litespeed_purge_url', $page_url );
     }

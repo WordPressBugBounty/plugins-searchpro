@@ -33,7 +33,7 @@ class PageCdn
     static function page_stored($slug = '', $replaced = true)
     {
         if ($replaced && self::active()) {
-            self::queue(home_url($slug ?: '/'));
+            self::queue(\BerqWP\Cache\PageCache::page_address($slug));
         }
     }
 
@@ -44,7 +44,7 @@ class PageCdn
     static function page_flushed($slug = '')
     {
         if (self::active()) {
-            self::queue(home_url($slug ?: '/'));
+            self::queue(\BerqWP\Cache\PageCache::page_address($slug));
         }
     }
 

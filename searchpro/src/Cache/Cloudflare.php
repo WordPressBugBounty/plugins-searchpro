@@ -12,7 +12,8 @@ class Cloudflare
     // Raise it whenever rule() changes. 4.x had version 1.
     // 3: the REST API (/wp-json/) is left out by name
     // 4: pages only, and browsers keep BerqWP's own cache time
-    const RULE_VERSION = 4;
+    // 5: visitors with a cart, a comment or a page password go to the server
+    const RULE_VERSION = 5;
     // The version this site last wrote to Cloudflare
     const VERSION_OPTION = 'berqwp_cf_rule_version';
     const SYNC_HOOK = 'berqwp_cf_sync';
@@ -145,7 +146,8 @@ class Cloudflare
         return [
             // Pages only: addresses without a file extension, or .html, .htm and .php. Static
             // files keep the zone's own rules, like a long edge cache for images.
-            'expression' => '(http.request.uri.path.extension eq "" or http.request.uri.path.extension in {"html" "htm" "php"}) and not (http.request.method ne "GET" or http.cookie contains "wordpress_logged_in_" or http.request.uri.path contains "/wp-admin" or http.request.uri.path contains "/wp-json/" or http.request.uri.path contains ".xml" or http.request.uri.path contains ".txt" or http.request.uri.path contains ".gz" or http.request.uri.path contains "sitemap" or http.request.uri.query ne "")',
+            // The cookies are the ones the server's cache skips too, see bwp_write_htaccess_rules().
+            'expression' => '(http.request.uri.path.extension eq "" or http.request.uri.path.extension in {"html" "htm" "php"}) and not (http.request.method ne "GET" or http.cookie contains "wordpress_logged_in_" or http.cookie contains "woocommerce_cart_hash" or http.cookie contains "edd_items_in_cart" or http.cookie contains "comment_author" or http.cookie contains "wp-postpass" or http.request.uri.path contains "/wp-admin" or http.request.uri.path contains "/wp-json/" or http.request.uri.path contains ".xml" or http.request.uri.path contains ".txt" or http.request.uri.path contains ".gz" or http.request.uri.path contains "sitemap" or http.request.uri.query ne "")',
             'action' => 'set_cache_settings',
             'action_parameters' => [
                 'cache' => true,

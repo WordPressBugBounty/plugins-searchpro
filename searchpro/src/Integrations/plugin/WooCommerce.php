@@ -75,15 +75,16 @@ class berqWooCommerce {
     }
 
     /**
-     * A page's path, e.g. "/my-account/". Null when the page isn't set up, then
-     * WooCommerce returns the home page and excluding that would exclude the whole site.
+     * A page's path, e.g. "/my-account/". Null when the page isn't set up. WooCommerce would
+     * return the home page then, /es/ in Spanish with WPML, and excluding that would exclude
+     * the whole language. The empty fallback stops that.
      */
     static function page_path($page) {
         if (!function_exists('wc_get_page_permalink')) {
             return null;
         }
 
-        $path = trim((string) wp_parse_url(wc_get_page_permalink($page), PHP_URL_PATH), '/');
+        $path = trim((string) wp_parse_url(wc_get_page_permalink($page, ''), PHP_URL_PATH), '/');
 
         return $path === '' ? null : '/' . $path . '/';
     }

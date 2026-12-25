@@ -56,6 +56,9 @@ berqwp_ui_view_end([
     __('Ignore URL parameters', 'searchpro') => \BerqWP\License::site('help-center/ignore-url-parameters/'),
     __('Exclude cookies', 'searchpro') => \BerqWP\License::site('help-center/exclude-cookies/'),
     __('Cache lifespan', 'searchpro') => \BerqWP\License::site('help-center/max-cache-lifespan/'),
+    __('Choose what gets cached', 'searchpro') => \BerqWP\License::site('help-center/content-types-caching/'),
+    __('Serving cached pages with Nginx', 'searchpro') => \BerqWP\License::site('help-center/serve-cached-pages-directly-from-nginx/'),
+    __('Serving cached pages with Apache', 'searchpro') => \BerqWP\License::site('help-center/wordpress-apache-cache/'),
     __('Help center', 'searchpro') => \BerqWP\License::site('help-center/'),
 ]);
 
