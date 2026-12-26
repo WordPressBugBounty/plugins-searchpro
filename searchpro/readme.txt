@@ -3,7 +3,7 @@ Contributors: berqwp, thevisionofhamza
 Tags: optimize, cache, pagespeed, performance, speed
 Requires at least: 5.3
 Tested up to: 7.2
-Stable tag: 5.0.9
+Stable tag: 5.0.10
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -256,6 +256,9 @@ BerqWP Premium, a separate plugin, adds optional services: the BerqWP CDN (stati
 
 == Upgrade Notice ==
 
+= 5.0.10 =
+Stops search engines from indexing addresses with a ?berqwp_queue code and adds tools for AI assistants.
+
 = 5.0.9 =
 Adds WPML support and fixes cache clearing on multilingual sites and Cloudflare caching for visitors with a cart.
 
@@ -318,6 +321,12 @@ Also check out our other WordPress products.
 4. Privacy, SEO and performance. The dashboard shows your optimization queue and lets you pick an optimization mode.
 
 == Changelog ==
+
+= 5.0.10 =
+
+* [New] Tools for AI assistants. On WordPress 6.9 and newer, an assistant like Claude can check your cache status, purge or optimize pages, preload the cache, retry failed items and flush the cache. It needs the MCP Adapter plugin and the login of an Editor or Administrator.
+* [Bug] Search engines could index page addresses with a ?berqwp_queue code. Those addresses now redirect to the normal page.
+* [Bug] The ?berqwp_queue code could stay in addresses inside scripts on cached pages. BerqWP removes it there too now.
 
 = 5.0.9 =
 

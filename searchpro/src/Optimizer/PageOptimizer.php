@@ -1458,11 +1458,11 @@ HTML;
             return $html;
         }
 
-        // "?berqwp_queue=x&a=1" becomes "?a=1"
-        $html = preg_replace('#(\?|%3F)berqwp_queue(?:=|%3D)[A-Za-z0-9]+(?:&amp;|&\#0?38;|&|%26)#i', '$1', $html);
+        // "?berqwp_queue=x&a=1" becomes "?a=1". Scripts can write "&" as "\u0026".
+        $html = preg_replace('#(\?|%3F)berqwp_queue(?:=|%3D)[A-Za-z0-9]+(?:&amp;|&\#0?38;|&|%26|\\\\u0026)#i', '$1', $html);
 
         // What's left, "?berqwp_queue=x" and "&berqwp_queue=x", is removed
-        return preg_replace('#(?:\?|&amp;|&\#0?38;|&|%3F|%26)berqwp_queue(?:=|%3D)[A-Za-z0-9]+#i', '', $html);
+        return preg_replace('#(?:\?|&amp;|&\#0?38;|&|%3F|%26|\\\\u0026)berqwp_queue(?:=|%3D)[A-Za-z0-9]+#i', '', $html);
     }
 
     function buffer_end($buffer) {

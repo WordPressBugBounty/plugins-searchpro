@@ -128,6 +128,15 @@ class Queue
         return (int) $wpdb->insert_id;
     }
 
+    // Where a page is in the queue: pending, processing, failed, or none
+    static function page_status($url)
+    {
+        global $wpdb;
+        $table = self::table();
+
+        return $wpdb->get_var($wpdb->prepare("SELECT status FROM $table WHERE url_hash = %s", self::hash('page', $url))) ?: 'none';
+    }
+
     // Pages keep the plain URL hash they always had
     static function hash($type, $key)
     {

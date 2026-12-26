@@ -75,6 +75,7 @@ class Runner
 
         if (isset($_GET[self::PARAM])) {
             add_action('init', [$this, 'start_worker']);
+            add_action('init', [$this, 'redirect_old_token'], 11);
             // Before plugins open their buffers on init, see PageOptimizer::open_outer_buffer()
             add_action('plugins_loaded', [\BerqWP\Optimizer\PageOptimizer::class, 'open_outer_buffer'], PHP_INT_MIN);
         }
@@ -533,6 +534,29 @@ class Runner
         // Right after WordPress flushes the output buffers at shutdown priority 1, where the page
         // is stored. Added later, so it runs after the flush, before other plugins' shutdown work.
         add_action('shutdown', [$this, 'finish_worker'], 1);
+    }
+
+    /**
+     * The token in the address didn't start a worker, so a visitor or a search engine opened an
+     * old one. WordPress copies the address's query into its page 2, 3 and next links, so Google
+     * found more and more token addresses (titanpestpro.com). They go to the page's own address.
+     * The queue's own requests stay, a redirect that drops the token pauses the queue.
+     */
+    function redirect_old_token()
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+        if ($this->started || !in_array($method, ['GET', 'HEAD'], true) || ($_SERVER['HTTP_USER_AGENT'] ?? '') === 'BerqWP Queue') {
+            return;
+        }
+
+        // One slash at the start, "//other.site/" would be another site's address
+        $address = '/' . ltrim(remove_query_arg(self::PARAM, $_SERVER['REQUEST_URI'] ?? '/'), '/\\');
+
+        // A cache that ignores query strings would keep the redirect for the page itself, a loop
+        nocache_headers();
+        wp_safe_redirect($address, 301);
+        exit;
     }
 
     /**
